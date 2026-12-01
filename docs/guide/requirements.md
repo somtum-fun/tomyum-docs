@@ -15,6 +15,18 @@
 You don't install MySQL, Redis or Elasticsearch yourself: they come with the compose file (MySQL 8.4,
 Redis 7, Elasticsearch 7.17).
 
+### How far one machine goes
+
+From load tests with simulated players on TomYum 1.0 (bots are busier than people, so read these as "about"):
+
+- A **4 vCPU / 16 GB** machine took about **1,500 players online**.
+- What runs out first is **MySQL, when scores come in**: about 37 scores a second on that machine. More memory for
+  MySQL (`innodb_buffer_pool_size`, about half of what it has) and more vCPUs help most.
+- Next is the **website and osu!lazer's API**: about 320 requests a second on 4 vCPUs.
+- Bancho itself (logins, chat, spectating) and Redis stay far below their limits.
+
+Running TomYum on several machines isn't supported yet ([roadmap](/reference/roadmap)): grow the one machine first.
+
 ### Nice to have
 
 - An **osu! API v1 key** ([osu.ppy.sh/home/account/edit#legacy-api](https://osu.ppy.sh/home/account/edit#legacy-api)).

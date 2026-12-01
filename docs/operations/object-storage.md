@@ -61,6 +61,76 @@ Use the account's S3 API endpoint above, not a custom domain in front of the buc
 The same as AWS S3 with their endpoint: `http://minio:9000`, `https://s3.<region>.backblazeb2.com`,
 `https://s3.<region>.wasabisys.com`.
 
+MinIO's free edition was archived in early 2026 and has no official images any more. If you already run it, it keeps
+working; for a new store on your own machines, use Garage.
+
+### Garage (on your own machine)
+
+[Garage](https://garagehq.deuxfleurs.fr) is a small S3-compatible store you run yourself: one more container, about
+30 MB of memory. In our tests it was faster than MinIO and, with three machines, gave clear errors at once instead of
+hanging when too many were down.
+
+Add it to `docker-compose.override.yml`, next to the stack:
+
+```yaml
+services:
+  garage:
+    image: dxflrs/garage:v2.6.0
+    restart: unless-stopped
+    volumes:
+      - ./garage.toml:/etc/garage.toml:ro
+      - garage-meta:/var/lib/garage/meta
+      - garage-data:/var/lib/garage/data
+volumes:
+  garage-meta:
+  garage-data:
+```
+
+No `ports:`: TomYum reaches it over the stack's own network, and it should never be open to the internet.
+
+```toml
+# garage.toml (chmod 600)
+metadata_dir = "/var/lib/garage/meta"
+data_dir = "/var/lib/garage/data"
+db_engine = "lmdb"
+replication_factor = 1
+rpc_bind_addr = "[::]:3901"
+rpc_public_addr = "127.0.0.1:3901"
+rpc_secret = "<openssl rand -hex 32>"
+
+[s3_api]
+s3_region = "garage"
+api_bind_addr = "[::]:3900"
+root_domain = ".s3.garage"
+```
+
+Start it, then once:
+
+```sh
+G="docker compose exec -T garage /garage"
+$G layout assign -z dc1 -c 100G $($G node id -q | cut -d@ -f1)
+$G layout apply --version 1
+$G key create tomyum            # prints the key id (GK...) and the secret
+$G bucket create tomyum
+$G bucket allow --read --write --owner tomyum --key tomyum
+```
+
+And in `tomyum.env`:
+
+```ini
+TOMYUM_STORAGE__PROVIDERS__GARAGE__KIND=AwsS3
+TOMYUM_STORAGE__PROVIDERS__GARAGE__ENDPOINT=http://garage:3900
+TOMYUM_STORAGE__PROVIDERS__GARAGE__REGION=garage
+TOMYUM_STORAGE__PROVIDERS__GARAGE__BUCKET=tomyum
+TOMYUM_STORAGE__PROVIDERS__GARAGE__ACCESSKEY=GK...
+TOMYUM_STORAGE__PROVIDERS__GARAGE__SECRETKEY=...
+TOMYUM_STORAGE__DEFAULTPROVIDERS__0=garage
+```
+
+Garage's data is in two plain volumes: stop the container for a consistent copy, or copy the bucket out with
+`rclone sync`. On the same machine as TomYum it doesn't protect against losing that machine, so keep your
+[backups](/operations/backups).
+
 ### Azure Blob Storage
 
 ```sh
