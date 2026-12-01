@@ -70,8 +70,9 @@ them at your database first.
 ## Before a big update
 
 - Take a backup: `./backup.sh` ([backups](/operations/backups)).
-- Read the commits since your last update. Before `1.0.0` a minor version (`0.5` to `0.6`)
-  can change settings or behaviour, and there are no upgrade notes yet.
+- Read the [changelog](https://github.com/somtum-fun/TomYum-OSS/blob/main/CHANGELOG.md) since your version. From
+  `1.0.0` TomYum follows Semantic Versioning: a minor version (`1.0` to `1.1`) adds things without breaking your
+  settings; a major version (`2.0`) may change settings or behaviour, and the changelog says what to do.
 
 ::: warning Updating past 0.7.1: the project name
 `docker-compose.yml` now names the project `tomyum`. If your server never set

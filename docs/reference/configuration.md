@@ -106,6 +106,10 @@ copied to `tomyum.env`. Everything here is optional.
 | `TOMYUM_IRC__SERVERNAME` | Its name in replies | `irc.<domain>` |
 | `TOMYUM_BANCHO__TCP__PORTS__0` … | TCP bancho's ports | `13380`–`13384` |
 | `TOMYUM_BANCHO__TCP__PROXYPROTOCOL` | Connections start with a PROXY protocol header (a relay such as frp) | `false` |
+| `TOMYUM_BANCHO__TCP__MAXCONNECTIONSPERADDRESS` | TCP bancho connections one address may have open (private addresses and a PROXY-protocol relay aren't limited) | `64` |
+| `TOMYUM_IRC__MAXCONNECTIONSPERADDRESS` | IRC connections one address may have open (private addresses aren't limited) | `16` |
+| `TOMYUM_BANCHO__PACKETBUDGET__ENFORCE` | Drop packets past a session's budget (`false`: only log them) | `true` |
+| `TOMYUM_BANCHO__MAXQUEUEDMEGABYTESTOTAL` | The most all sessions' outgoing queues may hold together; past it, the sessions furthest behind are ended (their client reconnects) | a quarter of the server's memory |
 
 ### Files
 
@@ -120,6 +124,7 @@ All relative to the container's `/app`, so on the `server-data` volume by defaul
 | `TOMYUM_PACKS__MAXBYTES` | The largest a pack zip may be | `4294967296` (4 GiB) |
 | `TOMYUM_ASSETS__CACHEPATH` | Medal icons and other cached assets | `data/assets` |
 | `TOMYUM_PERFORMANCE__OSUCACHEDIRECTORY` | Downloaded `.osu` files | `data/osu-cache` |
+| `TOMYUM_PERFORMANCE__OSUCACHEMAXMEGABYTES` | The `.osu` cache's size cap; past it the least recently used downloads go (custom maps are kept). `0`: no cap | `5120` |
 | `TOMYUM_GEOIP__PATH` | DB-IP's country database (for players Cloudflare can't place) | `data/geoip` |
 | `TOMYUM_GEOIP__DOWNLOAD` | Download and refresh it monthly | `true` |
 | `TOMYUM_PREVIEWS__FFMPEG` | The ffmpeg that cuts custom sets' audio previews | `ffmpeg` |

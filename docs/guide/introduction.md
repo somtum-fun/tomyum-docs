@@ -37,9 +37,8 @@ so profiles, rankings and beatmap leaderboards fill up as people play.
 
 ## Status
 
-TomYum is at version `0.7.1` (`0.5.0` was its first stable release). The
-[roadmap](/reference/roadmap) lists what's left before `1.0.0`: scaling, object storage, and taking the
-remaining somtum.fun-specific choices out of the code.
+TomYum is at version `1.0.0`, and follows Semantic Versioning from there. The [roadmap](/reference/roadmap) lists
+what comes next: scaling past one machine, object storage, and held scores.
 
 ## Where to go next
 

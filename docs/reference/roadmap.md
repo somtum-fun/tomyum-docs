@@ -1,7 +1,8 @@
 # Roadmap
 
-TomYum is at `0.9.0`, the last series before `1.0.0`; `0.5.0` was its first stable release. `0.6.0` to `1.0.0` bring small fixes,
-scaling and a core generic enough for anyone's server. This page sums up what's done and what's left;
+TomYum is at `1.0.0` (2026-12-01), and follows [Semantic Versioning](https://semver.org) from there: a minor version adds
+things without breaking your settings, a major version may change them and says how in the changelog. This page sums up
+what's done and what comes next;
 the checklist is [docs/ROADMAP.md](https://github.com/somtum-fun/TomYum-OSS/blob/main/docs/ROADMAP.md).
 
 ## Versions
@@ -16,22 +17,28 @@ the checklist is [docs/ROADMAP.md](https://github.com/somtum-fun/TomYum-OSS/blob
 | `0.7.0` | 2026-10-28 | [lazer Relax/Autopilot plays](/clients/lazer#scores-and-pp) count like stable's (pp from their own mods and judgements, lazer's accuracy, bests and ranked score, the score their client gave); Relax/Autopilot boards with lazer mods' settings, every country in their rankings and their "achieved rank" activity, while the website's #1s count vanilla plays only; [pp history](/guide/osu-web#pp-history-and-pp-if-ranked) and pp if ranked; converts' star ratings on the website; custom rulesets' mods; pre-2024 lazer builds' scores processed; fixes |
 | `0.7.1` | 2026-11-01 | Password checks no longer hold a thread (one Redis batch), a Redis timeout no longer fails a login or a score, bcrypt is held to half the cores; StackExchange.Redis 3, ppy's rulesets 2026.1026.0, security updates to the packages and the infrastructure |
 | `0.9.0` | 2026-11-23 | The last series before `1.0.0` ([changelog](https://github.com/somtum-fun/TomYum-OSS/blob/main/CHANGELOG.md)): [Pla-ra](/features/custom-rulesets#pp-pla-ra) pp for custom rulesets; beatmaps stored whole with a sync of newly ranked maps, and beatmap mirrors set in the admin panel with failover; the rankings' inactivity rule from the admin panel; performance fixes from load tests; Redis and Elasticsearch passwords and a database account with rights on the app's databases only |
+| `1.0.0` | 2026-12-01 | The first SemVer release ([changelog](https://github.com/somtum-fun/TomYum-OSS/blob/main/CHANGELOG.md)): [tournament referees](/features/tournaments#referees) (`!mp make` and osu!'s referee commands, in game and over IRC); `!moderated`; limits under load and abuse (per-session packet budgets, a memory budget for all sessions' outgoing queues, connections per address for TCP bancho and IRC, per-address limits on a few open web endpoints); score submission about 3x faster under load (the website's global ranks are recomputed every 10 seconds instead of after every score); background jobs that keep running after any fault; impossible score values refused and pp never NaN; a size cap on the `.osu` cache |
 | `0.5.5` | 2026-10-14 | Security fixes: only staff, the Tournament Committee and a room's own players can follow a match from the tournament client, and its watchers never get the room's password; wrong passwords from one address no longer lock the player out elsewhere; `#announce` is staff-only; `X-Real-IP` and `CF-IPCountry` are only believed from your own proxy; the website's blocks and "friends only" apply to in-game private messages |
 
-## 0.6.0 to 1.0
+## 0.6.0 to 1.0.0
 
-The goal for `1.0.0`: TomYum runs anyone's server without somtum.fun's choices baked in.
+The goal for `1.0.0` was a TomYum that runs anyone's server without somtum.fun's choices baked in.
 
-- [ ] Small fixes from production.
-- [ ] Scaling, stage by stage: a bigger machine, then the databases on their own, copies of what's
-      stateless, and bancho on several machines (online state in Redis); Kubernetes after that.
+- [x] Small fixes from production, and the fixes from load tests at scale.
+- [x] One machine that holds up under load and abuse: packet and memory budgets, connection and request limits per
+      address, batched global ranks, background jobs that survive faults.
+- [x] Server-specific behaviour behind plugins or settings; no server-specific names or addresses in code, docs or
+      defaults.
+- [x] Docs for operators and contributors (this site), a changelog per version and a licence review of the packages
+      the server ships.
+- [x] `1.0.0`, and SemVer from there.
+
+## After 1.0.0
+
+- [ ] Scaling past one machine: the databases on their own, copies of what's stateless, and bancho on several
+      machines; Kubernetes after that.
 - [ ] Object storage (S3, R2, Spaces, B2) for replays, maps and screenshots.
-- [ ] Server-specific behaviour (welcome texts, store, maintenance texts, ticket categories, the
-      Relax/Autopilot pp source, custom medals) behind plugins or settings; no server-specific names or
-      addresses in code, docs or defaults.
-- [ ] Docs for operators and contributors (this site is part of that). Done: a changelog per version (from
-      `0.9.0`) and a licence review of the packages the server ships.
-- [ ] Then `1.0.0`, and SemVer from there.
+- [ ] Held scores: plays kept for staff review instead of refused.
 
 ## Done
 

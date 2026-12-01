@@ -29,6 +29,15 @@ Nothing needs turning on. The code is in
 [`TournamentHandlers.cs`](https://github.com/somtum-fun/TomYum-OSS/blob/main/src/TomYum.Server/Bancho/Packets/TournamentHandlers.cs)
 and the login handler.
 
+## Referees {id=referees}
+
+`!mp make <name>` makes a tournament room that stays open when it's empty, until `!mp close`. Its referees run it
+from its `#mp_<id>` channel, in game or over [IRC](/features/irc), without taking a slot, with osu!'s referee
+commands: `settings`, `set`, `size`, `map`, `mods`, `team`, `move`, `lock`/`unlock`, `name`, `password`,
+`clearhost`, `timer`/`aborttimer`, `ban`/`unban`, `addref`/`removeref`/`listrefs`, `start`, `abort`, `host`, `kick`
+and `invite`. Referees may be any account, online or not, and tournament client windows follow the room's lobby
+updates.
+
 ## lazer {id=lazer}
 
 lazer's tournament client is the game started with `--tournament` (`osu!.exe --tournament` on Windows).
