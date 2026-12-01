@@ -37,7 +37,6 @@ The goal for `1.0.0` was a TomYum that runs anyone's server without somtum.fun's
 
 - [ ] Scaling past one machine: the databases on their own, copies of what's stateless, and bancho on several
       machines; Kubernetes after that.
-- [ ] Object storage (S3, R2, Spaces, B2) for replays, maps and screenshots.
 - [ ] Held scores: plays kept for staff review instead of refused.
 
 ## Done
@@ -59,12 +58,8 @@ The goal for `1.0.0` was a TomYum that runs anyone's server without somtum.fun's
 
 ## Not done yet
 
-- **Custom medals.** somtum.fun's TomYum has them (players ask, a Medal Team approves); they aren't in
-  TomYum-OSS yet.
 - **Running bancho on several machines.** Online state (players, channels, matches, spectating) lives
   in one process, so bancho runs as one copy. The plan, in order: scale up; split MySQL, Redis and
   Elasticsearch out; replicas of what's stateless; then online state in Redis. Kubernetes waits until
   after that.
-- **Object storage** (S3, R2, Spaces, B2): only the design exists. Files live on the `server-data`
-  volume.
 - Guest difficulties uploaded on their own from lazer, and custom lazer rulesets.
