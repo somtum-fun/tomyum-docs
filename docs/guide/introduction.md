@@ -73,13 +73,13 @@ profiles and rankings fill up as people play.
 
 ## Status
 
-TomYum is at **1.2.0**. From 1.0.0 on it follows [Semantic Versioning](https://semver.org): a minor update
+TomYum is at **1.3.0**. From 1.0.0 on it follows [Semantic Versioning](https://semver.org): a minor update
 (1.0 to 1.1) adds things without breaking your settings, and a major one (2.0) says in the
 [changelog](https://github.com/somtum-fun/TomYum-OSS/blob/main/CHANGELOG.md) what you need to change.
 
 It runs somtum.fun in production. One machine with 4 vCPUs and 8 GB of memory holds a few hundred daily
-players. Running TomYum on several machines behind one address isn't supported yet: see the
-[roadmap](/reference/roadmap).
+players, and a bigger one a few thousand online. Past that, several TomYum nodes can run behind one address: see
+[Growing your server](/operations/scaling).
 
 ## Getting help
 

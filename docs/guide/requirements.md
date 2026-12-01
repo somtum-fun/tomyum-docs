@@ -25,8 +25,8 @@ From load tests with simulated players on TomYum 1.0 (bots are busier than peopl
 - Next is the **website and osu!lazer's API**: about 320 requests a second on 4 vCPUs.
 - Bancho itself (logins, chat, spectating) and Redis stay far below their limits.
 
-Running TomYum on several machines isn't supported yet ([roadmap](/reference/roadmap)): grow the one machine first.
-[Growing your server](/operations/scaling) has what to change, in order.
+After that, grow the one machine first, then add machines: [Growing your server](/operations/scaling) has what to
+change, in order, including running several TomYum nodes.
 
 ### Nice to have
 

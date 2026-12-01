@@ -240,6 +240,16 @@ Scrobbling players' plays ([osu!lazer](/clients/lazer#last-fm)).
 | `LastFm:ApiKey` | `TOMYUM_LASTFM__APIKEY` | none |  |
 | `LastFm:ApiSecret` | `TOMYUM_LASTFM__APISECRET` | none |  |
 
+## Several nodes (Cluster)
+
+Cluster mode: several TomYum nodes behind one address, sharing state through Redis ([Growing your server](/operations/scaling#cluster-mode)). Off by default.
+
+| Setting | Environment variable | Default | What it does |
+|---|---|---|---|
+| `Cluster:Enabled` | `TOMYUM_CLUSTER__ENABLED` | `false` | Whether this node is one of several: leadership and the node list go through Redis, which is then required (TomYum won't start without it). |
+| `Cluster:NodeId` | `TOMYUM_CLUSTER__NODEID` | none | This node's name, unique in the cluster. Empty: the machine (container) name. |
+| `Cluster:InternalUrl` | `TOMYUM_CLUSTER__INTERNALURL` | none | Where the other nodes reach this one (its own HTTP address inside the cluster's network), if anywhere. |
+
 ## Update check (Updates)
 
 Whether TomYum looks for newer releases on GitHub ([Updating](/guide/updating#hearing-about-new-versions)). Only GitHub is contacted, and nothing about your server is sent.
