@@ -1,6 +1,6 @@
 # Custom medals
 
-Besides osu!'s own medals ([achievements](/features/achievements)), players can ask for **custom medals**: a medal
+Besides osu!'s own [medals](/features/achievements), players can ask for **custom medals**: a medal
 of their own design, with a rule that says which plays earn it. The **Medal Team** checks each request before it's
 out.
 
@@ -13,7 +13,7 @@ request is sent. Each player may send 10 requests an hour.
 
 ## Approving
 
-The website's `medal` group is the Medal Team (`php artisan tomyum:setup` makes it; add members in the admin panel).
+The website's `medal` group is the Medal Team (`tomyum:setup` makes it; add members in the admin panel).
 Its members get **Custom medals** in the staff panel: the requests with their rule and icon, to approve, reject, edit
 or take out. An approved medal becomes an `osu_achievements` row from id 100000 up, in the Community group.
 
@@ -42,11 +42,11 @@ Arithmetic faults (a division by zero, say) make a rule simply not match.
 
 ## Earning them
 
-Medals are earned by new passes, not by plays from before the medal: osu!(stable) plays when they're submitted (with
+Medals are earned by new passes, not by plays from before the medal: osu!stable plays when they're submitted (with
 the in-game pop-up), lazer plays when the score processor has processed them. Restricted players earn none.
 
 ## From bancho.py
 
-`php artisan tomyum:custom-medals-import` brings a bancho.py server's custom medals over, with their icons and who
+The website command `tomyum:custom-medals-import` (`docker compose run --rm artisan tomyum:custom-medals-import ...`) brings a bancho.py server's custom medals over, with their icons and who
 unlocked them (`--database`, `--icons` for its `.data/assets/medals` folder, `--first` for its first custom medal id,
 `--by` for the staff member recorded as approving them, `--dry-run` to only see what would happen).

@@ -1,60 +1,58 @@
-# Tickets
+# Support tickets
 
-Email to your server's support addresses becomes tickets in the staff panel (**Tickets**,
-`/panel/tickets`). It's a feature of the website fork (`App\Libraries\TomYumTickets`).
+Email to your server's support addresses becomes tickets in the website's **Staff panel → Tickets**, where staff
+answer them. Replies go back by email, and the player's answer joins the same ticket.
+
+## The addresses
 
 | Address | Category | Who handles it |
 |---|---|---|
-| `support@` | General support | SPT (Support Team) |
+| `support@` | General support | Support Team (`spt` group) |
 | `accounts@` | Account support | GMT |
 | `appeal-review@` | Appeal review | GMT |
-| `abuse@` | Abuse report | admins, developers |
-| `privacy@` | Privacy request | admins, developers |
-| `dmca@` | DMCA request | admins, developers |
-| `tournaments@` | Tournaments | TC (Tournament Committee) |
+| `abuse@` | Abuse reports | administrators, developers |
+| `privacy@` | Privacy requests | administrators, developers |
+| `dmca@` | DMCA requests | administrators, developers |
+| `tournaments@` | Tournaments | Tournament Committee (`tc` group) |
 
-Admins and developers see every category. SPT and TC are website groups (give them in the admin
-panel); GMT is the existing one. `accounts@` is also the address the website shows for account
+Administrators and developers see every category. `accounts@` is also the address the website shows for account
 problems.
+
+All of them are **aliases of one mailbox**, on your domain without `osu.` (`TICKETS_MAIL_DOMAIN` changes that). Mail
+to an address that isn't set up as an alias bounces, so create all seven at your mail provider.
 
 ## Setting it up
 
-1. Set up the website's outgoing mail (`MAIL_*` in `osu-web.env`; see the
-   [configuration reference](/reference/configuration#mail)).
-2. Make the seven addresses aliases of one mailbox, on your mail domain. By default that's the site's
-   domain without `osu.` (`TICKETS_MAIL_DOMAIN` changes it). Mail to an address that isn't an alias
-   bounces.
-3. Turn on reading the mailbox over IMAP in `osu-web.env`:
+You need a mail provider that gives you SMTP (for replies, the `MAIL_*` settings) and IMAP (to read the mailbox). In
+`osu-web.env`:
 
 ```ini
-TICKETS_IMAP_HOST=imap.example.com
-# TICKETS_IMAP_PORT=993             # TLS
-# TICKETS_IMAP_FOLDER=INBOX
-# TICKETS_IMAP_USERNAME=            # by default the SMTP login (MAIL_USERNAME / MAIL_PASSWORD)
-# TICKETS_IMAP_PASSWORD=
+MAIL_DRIVER=smtp
+MAIL_HOST=smtp.example-provider.com
+MAIL_PORT=587
+MAIL_ENCRYPTION=tls
+MAIL_USERNAME=noreply@example.com
+MAIL_PASSWORD=...
+MAIL_ADDRESS=noreply@example.com
+
+TICKETS_IMAP_HOST=imap.example-provider.com
 ```
 
-Then `docker compose up -d` from `deploy/production`, which restarts the website's services with it.
+Then `docker compose up -d`.
 
-- The panel gets the **whole email**: the plain-text part (or the HTML one as text), without
-  attachments and without the earlier messages a reply quotes.
-- The folder is opened read-only: nothing is marked read or moved, so the mailbox can still be used in
-  webmail. The first run only notes the newest message; mail from then on becomes tickets.
-- Without `TICKETS_IMAP_HOST`, the fork falls back to reading a Zoho Mail account through NoCodeAPI
-  (`NOCODEAPI_MAIL_URL`), which only gives the first ~250 characters of each email. IMAP is the better
-  choice.
+The IMAP login is the SMTP one unless you set `TICKETS_IMAP_USERNAME` and `TICKETS_IMAP_PASSWORD`.
+`TICKETS_IMAP_PORT` (993, TLS) and `TICKETS_IMAP_FOLDER` (`INBOX`) rarely need changing.
 
-## Fetching
+## How it behaves
 
-Every minute the website's scheduler runs `php artisan tomyum:tickets-fetch`. An email to a ticket
-address becomes a ticket with an automatic reply, or joins the ticket its subject names
-(`[Ticket #N]`, from the same sender; a closed ticket reopens). Mail from before the system started,
-the server's own addresses, bounces and automatic replies are skipped. `TICKETS_ENABLED=false` stops
-the fetching.
+- Every minute, the website reads new mail. An email to a ticket address becomes a new ticket with an automatic
+  reply, or joins the ticket its subject names (`[Ticket #12]`, from the same sender; a closed ticket reopens).
+- The mailbox is opened read-only: nothing is marked read or moved, so you can keep using it in webmail.
+- The first run only notes the newest message: mail from then on becomes tickets.
+- Bounces, automatic replies and mail from your own addresses are skipped.
+- Staff see the whole email as text, without attachments or the quoted earlier messages.
 
-## Replying
+Staff can reply, add notes only staff see, take a ticket or add other handlers, move it to another category, close it
+with a reason and reopen it. Replies go out from the ticket's address, signed "<your server's name> support".
 
-Replies go from the ticket's address (or `MAIL_ADDRESS` if the mail server refuses that; the ticket's
-address is then the reply-to) with `[Ticket #N]` in the subject, so answers thread back. Staff can
-add staff-only notes, take a ticket or add other handlers, move it to another category, close it with
-a reason, and reopen it.
+`TICKETS_ENABLED=false` stops reading the mailbox.

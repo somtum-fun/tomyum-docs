@@ -1,76 +1,66 @@
-# Gateway
+# Gateway (raw TCP)
 
-Old osu! builds (up to b20130802.1) talk to bancho over a raw TCP socket, and IRC is raw TCP too.
-Cloudflare only proxies HTTP(S), so anything taking raw TCP shows its real address to the world, and
-an attack on those ports hits the whole server.
+Two things a TomYum server can offer are raw TCP rather than web traffic:
 
-**TomYum.Gateway** ([`services/TomYum.Gateway`](https://github.com/somtum-fun/TomYum-OSS/tree/main/services/TomYum.Gateway))
-moves those ports to another machine. It accepts the connections and carries each one's bytes to the
-main server over a WebSocket through Cloudflare (HTTPS):
+- **IRC** on port 6667 ([Chat, IRC and commands](/features/irc)),
+- **bancho over TCP** on ports 13380 to 13384, for osu! builds up to mid-2013 ([old clients](/clients/old-clients)).
 
-- **Bancho over TCP** (`server.<domain>`, port 13381) → `/_gateway/bancho` on the main server, where
-  it's a TCP bancho session like one on the server's own ports.
-- **IRC** (`irc.<domain>`, port 6667) → `/_gateway/irc`, an ordinary [IRC](/features/irc) session.
+Cloudflare's tunnel only carries web traffic, so whatever takes those connections shows its real address. If that's
+your main server, an attack on port 6667 takes your whole server down.
 
-## Two ways to host TCP
+**TomYum.Gateway** runs those ports on a separate, cheap machine instead. It accepts the connections and carries each
+one to your main server over HTTPS, through Cloudflare. If it's attacked, only IRC and the oldest clients go down,
+and your main server's address stays private.
 
-| | One server | Gateway on its own box |
+## Your two options
+
+| | On the main server | Gateway on its own machine |
 |---|---|---|
-| What runs | TomYum's own TCP bancho and IRC | `deploy/gateway` there; TomYum's TCP bancho and IRC listeners off |
-| DNS (DNS only, not proxied) | `server.<domain>` and `irc.<domain>` → the server | `server.<domain>` and `irc.<domain>` → the gateway box |
-| If those ports are attacked | the whole server is hit | only old clients and IRC go down; the main server's address is never shown |
+| What runs | TomYum's own IRC and TCP bancho | The gateway there; TomYum's own listeners off |
+| DNS records (**DNS only**, grey cloud) | `irc.` and `server.` → the main server | `irc.` and `server.` → the gateway machine |
+| If those ports are attacked | The whole server is hit | Only IRC and old clients go down |
 
-### One server
+### On the main server
 
-In `deploy/production/.env`:
+IRC is already open on port 6667. For TCP bancho, in `deploy/production/.env`:
 
 ```ini
 TCP_BANCHO=true
-TCP_BANCHO_BIND=0.0.0.0   # the ports are only on 127.0.0.1 otherwise
+TCP_BANCHO_BIND=0.0.0.0     # without it, the ports only listen on 127.0.0.1
 ```
 
-Then `docker compose up -d`, and open TCP 13380-13384 (and 6667 for IRC).
+`docker compose up -d`, and allow TCP 13380 to 13384 (and 6667) in the firewall.
 
-### Gateway on its own box
+### Gateway on its own machine
 
-The gateway and the main server share a secret, `GATEWAY_KEY`. With it, the gateway passes on each
-player's address (`X-TomYum-Gateway-Ip`), and the main server uses that for login IPs, countries and
-limits instead of the gateway's own (and ignores Cloudflare's `CF-IPCountry`, which would be the
-gateway's country). Without the key, that header is dropped and `/_gateway/*` answers 404.
+The gateway and TomYum share a secret, `GATEWAY_KEY`. With it, TomYum trusts the player's address the gateway passes
+on, and uses it for logins, countries and limits instead of the gateway's own.
 
-1. On the main server, set `GATEWAY_KEY` in `deploy/production/.env` (`openssl rand -hex 32`), leave
-   `TCP_BANCHO=false`, and `docker compose up -d server`. To hand IRC to the gateway too, set
-   `TOMYUM_IRC__ENABLED=false` in `tomyum.env`, and remove the `6667` port from the `server` service.
-2. On the gateway box, with a TomYum-OSS checkout:
-
+1. **On the main server**: set `GATEWAY_KEY` in `deploy/production/.env` (make one with `openssl rand -hex 32`), keep
+   `TCP_BANCHO=false`, and `docker compose up -d`. To hand IRC to the gateway too, set `TOMYUM_IRC__ENABLED=false` in
+   `tomyum.env`, and remove the `6667` port from the `server` service with a `docker-compose.override.yml`.
+2. **On the gateway machine** (Docker installed, TomYum-OSS cloned):
    ```bash
-   cd deploy/gateway
-   cp gateway.env.example gateway.env    # set the domain and the same key
+   cd TomYum-OSS/deploy/gateway
+   cp gateway.env.example gateway.env    # set your domain and the same key
    docker compose up -d --build
    ```
+3. **DNS**: point `server.example.com` and `irc.example.com` at the gateway machine, **DNS only**. Open TCP 13381 and
+   6667 there. Nothing else is exposed (its health check is on `127.0.0.1:8081`).
+4. **Cloudflare**: all old-client traffic now comes from the gateway's one address. Add a WAF skip rule (rate limiting,
+   bot fight mode) for that address on `c.example.com`, so Cloudflare doesn't block it.
 
-3. DNS (not proxied): `server.<domain>` and `irc.<domain>` → the gateway box. Open TCP 13381 and 6667
-   there. Nothing else is exposed: `/health` is on `127.0.0.1:8081`.
-4. Through Cloudflare, all old-client traffic now comes from the gateway box's one address: add a WAF
-   skip rule (rate limiting, bot fight mode) for that address on `c.<domain>`.
+Without the key, TomYum ignores the address header and refuses the gateway's connections.
 
-## Settings
+## Gateway settings
 
-In `gateway.env`, as `TOMYUM_GATEWAY__<name>`:
+In `gateway.env` (`TOMYUM_GATEWAY__...`):
 
 | Setting | Default | |
 |---|---|---|
-| `DOMAIN` | (required) | The main server's domain |
-| `KEY` | (required, secret) | The shared secret: `GATEWAY_KEY` on the main server |
-| `UPSTREAM` | `https://c.<domain>` | Where the main server is, e.g. over a private network |
+| `DOMAIN` | required | Your main server's domain |
+| `KEY` | required | The shared secret |
+| `UPSTREAM` | `https://c.<domain>` | Where the main server is |
 | `MAXCONNECTIONSPERIP` | `8` | Connections at once from one address, per service |
-| `BANCHO__ENABLED` / `BANCHO__PORTS__0` | `true` / `13381` | More ports: `BANCHO__PORTS__1=13382`, … |
-| `IRC__ENABLED` / `IRC__PORT` | `false` / `6667` | IRC (`gateway.env.example` turns it on) |
-
-The host ports can be changed in the gateway's `.env` with `GATEWAY_BANCHO_PORT`, `GATEWAY_IRC_PORT`
-and `GATEWAY_HEALTH_PORT`.
-
-::: tip
-The client side still needs builds that connect to `server.<domain>`. Titanic! Hook's
-`HookTcpConnections` and patched clients are covered on [old clients](/clients/old-clients).
-:::
+| `BANCHO__ENABLED`, `BANCHO__PORTS__0` | `true`, `13381` | Add more ports with `BANCHO__PORTS__1=13382` and so on |
+| `IRC__ENABLED`, `IRC__PORT` | `false`, `6667` | The example file turns IRC on. Turn it off if TomYum keeps IRC. |

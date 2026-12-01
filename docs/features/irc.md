@@ -1,47 +1,81 @@
-# IRC
+# Chat, IRC and commands
 
-TomYum has an IRC server like osu!'s: chat and bots from any IRC client, in the same channels and
-PMs as the game, the website and lazer.
+Chat on a TomYum server is one conversation everywhere: a message in `#osu` from the game shows up on the website,
+in osu!lazer and over IRC, and private messages follow the player wherever they're online.
 
-## Connecting (for players)
+## BanchoBot commands
 
-1. Get your IRC key from the website: account settings → *Legacy API* → *irc*
-   (`/home/account/edit#legacy-api`). Deleting it there and making a new one changes it.
-   (A server without website accounts gives one with `!irc` to BanchoBot instead.)
-2. In your IRC client: server `irc.<domain>`, port **6667**, no TLS, nick = your username with `_`
-   for spaces, server password = the IRC key.
-3. `/join #osu` (or any channel). PMs to players and to BanchoBot (`!help`) work as in the game.
+Send `!help` to BanchoBot (or type it in a channel) for the commands you can use. Staff see more.
 
-One session per player: while you're in the game, IRC refuses you, and logging into the game ends
-your IRC session. Restricted players can't use IRC. Silences apply as in the game.
+**For everyone**
 
-## How it works
+| Command | What it does |
+|---|---|
+| `!help` | Lists the commands you can use |
+| `!roll [max]` | A random number, 1 to 100 (or to `max`) |
+| `!version` | The TomYum version the server runs, and its commit |
+| `!report <player> <reason>` | Reports a player to staff |
+| `!irc` | An IRC password, on servers without website accounts (below) |
+| `/np` | Sent to BanchoBot: the map you're on, its status, and its pp from 95 to 100% |
 
-Each IRC connection is an ordinary online session. What an IRC user says goes through the game's own
-chat handlers, so channels, BanchoBot commands, silences, the chat log and the website and lazer chat
-all apply. Players in the game see IRC users like anyone else.
+**In a multiplayer room**
 
-## Making it reachable
+`!mp` with `start`, `abort`, `timer`, `host`, `kick`, `invite`, `map`, `mods` and more. Tournament referees get the
+full set: see [Multiplayer and tournaments](/features/tournaments#referees).
 
-IRC is raw TCP, which Cloudflare's proxy and tunnel don't carry. The production compose file opens
-port 6667 on the machine (`IRC_PORT` in `.env` changes the host port). For players elsewhere, either:
+**For nominators** (BNs, NAT)
 
-- point a DNS-only (not proxied) record for `irc.<domain>` at the machine, forwarding the port if it's
-  behind a router; or
-- add `irc.<domain>` as a TCP public hostname of the tunnel (to `tcp://server:6667`), and have players
-  run `cloudflared access tcp --hostname irc.<domain> --url localhost:6667` and connect their client
-  to `localhost:6667`; or
-- run [TomYum.Gateway](/operations/gateway) on another machine and point `irc.<domain>` there: it
-  carries IRC to TomYum over HTTPS, so your main server's address isn't shown.
+| Command | What it does |
+|---|---|
+| `!map <rank\|love\|qualify\|unrank\|reset> [set\|map]` | Changes the status of the map from your last `/np`, the whole set or one difficulty |
 
-## Settings
+**For staff**
 
-In `tomyum.env`:
+| Command | What it does |
+|---|---|
+| `!restrict <player> <reason>`, `!unrestrict <player> <reason>` | Restricts a player (off leaderboards and rankings), or lifts it |
+| `!silence <player> <10m\|1h\|1d\|1w> <reason>`, `!unsilence <player>` | Silences a player, or lifts it |
+| `!alert <message>`, `!alertu <player> <message>` | A notification to everyone online, or to one player |
+| `!alts <player>`, `!verify <player>` | Accounts that share a computer; lets an account through by hand |
+| `!lock`, `!unlock` (or `!moderated on/off`) | In a channel: only staff can talk while it's locked |
+| `!setpriv <player> <role>` | Gives a role (`player`, `supporter`, `mod`, `admin`, `dev`, `owner`) |
+| `!stats` | The server's numbers: players online, memory, uptime |
+
+Everything staff do is in the staff log on the website. [Plugins](/develop/plugins) can add their own commands.
+
+## IRC
+
+TomYum has an IRC server like osu!'s `irc.ppy.sh`. People can chat and run bots from any IRC client, in the same
+channels and private messages as everyone else.
+
+### Connecting
+
+1. Get an IRC password: on the website, **account settings → Legacy API → IRC** makes one. (On a server without
+   website accounts, send `!irc` to BanchoBot.)
+2. In the IRC client:
+   - server `irc.example.com`, port **6667**, no TLS,
+   - nick: the username, with `_` instead of spaces,
+   - server password: the IRC password from step 1.
+3. `/join #osu`, or message a player or BanchoBot as in the game.
+
+One session per player: while someone is in the game, IRC refuses them, and logging in to the game ends their IRC
+session. Restricted players can't use IRC, and silences apply as in the game.
+
+### Making it reachable
+
+IRC is raw TCP, which Cloudflare's tunnel doesn't carry. The production compose file opens port 6667 on your machine
+(`IRC_PORT` in `.env` changes it). For players elsewhere, pick one:
+
+- **Open the port** and point a DNS record for `irc.example.com` at your machine, **DNS only** (grey cloud). This
+  shows your machine's address.
+- **Run the [Gateway](/operations/gateway)** on another small machine and point `irc.example.com` there. It carries
+  IRC to TomYum over HTTPS, so your main machine's address stays private.
+
+### Settings
 
 | Setting | Default | |
 |---|---|---|
-| `TOMYUM_IRC__ENABLED` | `true` | Whether the IRC server runs |
+| `TOMYUM_IRC__ENABLED` | `true` | Turns the IRC server off |
 | `TOMYUM_IRC__PORT` | `6667` | The port inside the container |
-| `TOMYUM_IRC__SERVERNAME` | `irc.<domain>` | The server's name in replies |
-
-Chat bots use IRC too: see [bots](/features/bots).
+| `TOMYUM_IRC__SERVERNAME` | `irc.<your domain>` | The server's name in IRC replies |
+| `TOMYUM_IRC__MAXCONNECTIONSPERADDRESS` | `16` | Connections one address may have open at once. Private addresses aren't limited. |

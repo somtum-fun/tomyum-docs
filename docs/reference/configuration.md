@@ -1,258 +1,266 @@
 # Configuration
 
-The settings people actually set, grouped by file. 🔒 marks a **secret**: keep it out of git, logs
-and screenshots.
+Every TomYum setting has a name like `Section:Key`, and you can set it in four places. Later ones win:
 
-## How TomYum reads settings
+1. `config/appsettings.json`
+2. `config/appsettings.<environment>.json` (`appsettings.Development.json` on your computer)
+3. `config/tomyum.yaml` (copy it from `config/tomyum.yaml.example`)
+4. **environment variables**, which is what the production setup uses: `tomyum.env`, plus what `docker-compose.yml`
+   sets from `.env`.
 
-TomYum's settings are layered, lowest priority first:
+TomYum also reads `config/.env` when it exists, for running outside Docker.
 
-```
-appsettings.json → appsettings.<Environment>.json → tomyum.yaml → TOMYUM_* environment variables
-```
+## Writing a setting as an environment variable
 
-The files live in `config/`; the server also loads `config/.env` into its environment when it exists.
-An environment variable is the setting's path with `__` between the parts and a `TOMYUM_` prefix:
-`Irc:Port` is `TOMYUM_IRC__PORT`, list items are numbered (`TOMYUM_PLUGINS__TRUSTED__0`).
+Add `TOMYUM_`, then the name with each `:` replaced by **two** underscores. Case doesn't matter.
 
-::: tip In production, everything is an environment variable
-The production image has no `config/` folder, so the server reads only environment variables: those
-`docker-compose.yml` sets from `.env`, and those in `tomyum.env`. Examples for local runs:
-[`config/.env.example`](https://github.com/somtum-fun/TomYum-OSS/blob/main/config/.env.example) and
-[`config/tomyum.yaml.example`](https://github.com/somtum-fun/TomYum-OSS/blob/main/config/tomyum.yaml.example).
-:::
-
-## `.env` (production compose)
-
-[`deploy/production/.env.example`](https://github.com/somtum-fun/TomYum-OSS/blob/main/deploy/production/.env.example),
-copied to `.env`. `docker-compose.yml` reads it and passes the values on.
-
-| Name | What it does | Default / example |
-|---|---|---|
-| `DOMAIN` | Your domain: the site is `osu.<DOMAIN>`, the game connects with `-devserver <DOMAIN>` | `example.com` |
-| `CLOUDFLARE_TUNNEL_TOKEN` 🔒 | The Cloudflare Tunnel's connector token | |
-| `DB_ROOT_PASSWORD` 🔒 | MySQL's root password | `openssl rand -hex 24` |
-| `DB_PASSWORD` 🔒 | The `osuweb` account TomYum, the website and ppy's services share | `openssl rand -hex 24` |
-| `DB_MAX_CONNECTIONS` | MySQL's connection limit (TomYum, the website and its queue processors share it) | `500` |
-| `REDIS_PASSWORD` 🔒 | Redis's password, sent by TomYum, the website and ppy's services (letters and digits only) | empty: no password |
-| `ES_SECURITY` | Elasticsearch logins on | `false` |
-| `ES_PASSWORD` 🔒 | The `elastic` user's password (letters and digits), sent by the website and the score indexer | empty |
-| `SHARED_INTEROP_SECRET` 🔒 | Signs requests between TomYum, the website and ppy's services | `openssl rand -hex 32` |
-| `OSU_WEB_APP_KEY` 🔒 | The website's Laravel key | `docker compose run --rm artisan key:generate --show` |
-| `OSU_WEB_PATH` | Your osu-web fork's checkout, relative to `deploy/production` | `../../../osu-web` |
-| `SPECTATOR_PATH` | The spectator server's checkout | `../../../tomyum-spectator` |
-| `OSU_API_KEY` 🔒 | osu! API v1 key (optional, recommended) | empty: a keyless mirror |
-| `OSU_CLIENT_ID` | osu! API v2 OAuth app (beatmap descriptions, nominators) | empty |
-| `OSU_CLIENT_SECRET` 🔒 | Its secret | empty |
-| `DEVELOPMENT_BANNER` | The website's red "development instance" banner | `false` |
-| `TCP_BANCHO` | TCP bancho for builds up to b20130802.1 (ports 13380-13384) | `false` |
-| `TCP_BANCHO_BIND` | Where the TCP bancho ports listen; `0.0.0.0` opens them to everyone | `127.0.0.1` |
-| `GATEWAY_KEY` 🔒 | The secret shared with [TomYum.Gateway](/operations/gateway); empty turns the link off | empty |
-| `IRC_PORT` | The host port for IRC | `6667` |
-| `WATCHDOG_DISCORD_TOKEN` 🔒 | A Discord bot token for the [watchdog](/operations/monitoring)'s DMs | |
-| `COMPOSE_PROJECT_NAME` | Docker Compose's project name; the scripts expect `tomyum` | (add it: `tomyum`) |
-
-`docker-compose.yml` already sets these for TomYum, so don't set them in `tomyum.env`:
-`TOMYUM_SERVER__DOMAIN`, `TOMYUM_DATABASE__*`, `TOMYUM_REDIS__CONFIGURATION`, `TOMYUM_OSUWEB__INTEROPURL`,
-`TOMYUM_OSUWEB__INTEROPSECRET`, `TOMYUM_OSUWEB__SCOREPROCESSOR`, `TOMYUM_OSU__APIKEY`,
-`TOMYUM_OSU__CLIENTID`, `TOMYUM_OSU__CLIENTSECRET`, `TOMYUM_GATEWAY__KEY`,
-`TOMYUM_BANCHO__TCP__ENABLED`, `TOMYUM_REPLAYS__LAZERPATH`.
-
-## `tomyum.env` (the game server)
-
-[`deploy/production/tomyum.env.example`](https://github.com/somtum-fun/TomYum-OSS/blob/main/deploy/production/tomyum.env.example),
-copied to `tomyum.env`. Everything here is optional.
-
-### Server
-
-| Name | What it does | Default |
-|---|---|---|
-| `TOMYUM_SERVER__NAME` | Your server's name in BanchoBot's posts, `!version` and the restart notice | `TomYum` |
-| `TOMYUM_SERVER__DOMAIN` | The domain (set by compose from `DOMAIN`) | |
-
-### Gameplay and ranking
-
-| Name | What it does | Default |
-|---|---|---|
-| `TOMYUM_RANKING__CLEARSCORESONRANK` | Delete a difficulty's scores when it becomes ranked or approved; `false` keeps them | `true` |
-| `TOMYUM_RANKING__INACTIVEDAYS` | A player with no score in a mode for this many days leaves that mode's rankings until the next score (stats stay); the website's `TOMYUM_RANKING_INACTIVE_DAYS` must match. `0` keeps everyone ranked | `0` |
-| `TOMYUM_BANCHO__BOTUSERID` | BanchoBot's user id (the website's `BANCHO_BOT_USER_ID` must match); a server imported from bancho.py may put the bot at `2` so the owner keeps `3` | `3` |
-| `TOMYUM_CLIENTVERIFICATION__ENABLED` | New devices must be confirmed on the website ([stable](/clients/stable#device-verification)) | `false` |
-| `TOMYUM_CLIENTVERIFICATION__OLDCLIENTS` | Builds before b20151228: `Unverified` or `Refuse` | `Unverified` |
-| `TOMYUM_CLIENTVERIFICATION__DOWNLOADSURL` | Where refused old clients are sent | `https://osu.<domain>/home/download` |
-
-### lazer and the website
-
-| Name | What it does | Default |
-|---|---|---|
-| `TOMYUM_DAILYCHALLENGE__ENABLED` | Keep lazer's daily challenge queue filled | `true` |
-| `TOMYUM_DAILYCHALLENGE__DAYSAHEAD` | Days kept queued | `7` |
-| `TOMYUM_DAILYCHALLENGE__WEEKLY` | Star ratings by weekday, as osu! (Thursday 3–3.5★ to Wednesday 6–6.5★) | `true` |
-| `TOMYUM_DAILYCHALLENGE__MINSTARS`, `__MAXSTARS` | The star range when `WEEKLY` is `false` | `4`, `6.5` |
-| `TOMYUM_DAILYCHALLENGE__RULESETS` | Rulesets, one per day in turn | `osu` |
-| `TOMYUM_LASTFM__APIKEY` | Last.fm scrobbling ([lazer](/clients/lazer#last-fm)) | empty: off |
-| `TOMYUM_LASTFM__APISECRET` 🔒 | Its secret | empty |
-| `TOMYUM_DATABASE__OSUWEBIMPORTPACKS` | Make osu!'s beatmap packs on the website from imports | `false` |
-| `TOMYUM_DATABASE__OSUWEBINDEXPREFIX` | The website's `ES_INDEX_PREFIX`, if it sets one | empty |
-| `TOMYUM_OSUWEB__OAUTHPUBLICKEYPATH` | The website's Passport public key (lazer beatmap submission) | `oauth-public.key` |
-| `TOMYUM_OSUWEB__LAZERCLIENTID` | lazer's OAuth client id | `5` |
-
-### IRC and TCP
-
-| Name | What it does | Default |
-|---|---|---|
-| `TOMYUM_IRC__ENABLED` | The [IRC](/features/irc) server | `true` |
-| `TOMYUM_IRC__PORT` | Its port inside the container | `6667` |
-| `TOMYUM_IRC__SERVERNAME` | Its name in replies | `irc.<domain>` |
-| `TOMYUM_BANCHO__TCP__PORTS__0` … | TCP bancho's ports | `13380`–`13384` |
-| `TOMYUM_BANCHO__TCP__PROXYPROTOCOL` | Connections start with a PROXY protocol header (a relay such as frp) | `false` |
-| `TOMYUM_BANCHO__TCP__MAXCONNECTIONSPERADDRESS` | TCP bancho connections one address may have open (private addresses and a PROXY-protocol relay aren't limited) | `64` |
-| `TOMYUM_IRC__MAXCONNECTIONSPERADDRESS` | IRC connections one address may have open (private addresses aren't limited) | `16` |
-| `TOMYUM_BANCHO__PACKETBUDGET__ENFORCE` | Drop packets past a session's budget (`false`: only log them) | `true` |
-| `TOMYUM_BANCHO__MAXQUEUEDMEGABYTESTOTAL` | The most all sessions' outgoing queues may hold together; past it, the sessions furthest behind are ended (their client reconnects) | a quarter of the server's memory |
-
-### Files
-
-All relative to the container's `/app`, so on the `server-data` volume by default.
-
-| Name | What it does | Default |
-|---|---|---|
-| `TOMYUM_REPLAYS__PATH` | Stable replays | `data/replays` |
-| `TOMYUM_SCREENSHOTS__PATH` | Uploaded screenshots | `data/screenshots` |
-| `TOMYUM_BEATMAPS__PATH` | Custom beatmap sets | `data/beatmaps` |
-| `TOMYUM_PACKS__PATH` | Built beatmap pack zips | `data/packs` |
-| `TOMYUM_PACKS__MAXBYTES` | The largest a pack zip may be | `4294967296` (4 GiB) |
-| `TOMYUM_ASSETS__CACHEPATH` | Medal icons and other cached assets | `data/assets` |
-| `TOMYUM_PERFORMANCE__OSUCACHEDIRECTORY` | Downloaded `.osu` files | `data/osu-cache` |
-| `TOMYUM_PERFORMANCE__OSUCACHEMAXMEGABYTES` | The `.osu` cache's size cap; past it the least recently used downloads go (custom maps are kept). `0`: no cap | `5120` |
-| `TOMYUM_GEOIP__PATH` | DB-IP's country database (for players Cloudflare can't place) | `data/geoip` |
-| `TOMYUM_GEOIP__DOWNLOAD` | Download and refresh it monthly | `true` |
-| `TOMYUM_PREVIEWS__FFMPEG` | The ffmpeg that cuts custom sets' audio previews | `ffmpeg` |
-
-### Beatmap sources
-
-| Name | What it does | Default |
-|---|---|---|
-| `TOMYUM_OSU__REQUESTSPERMINUTE` | The whole server's osu! API budget | `50` |
-| `TOMYUM_MIRROR__ENABLED` | Ask a beatmap mirror before osu!'s API | `true` |
-| `TOMYUM_MIRROR__URL` | That mirror (osu!'s v2 answers, catboy.best's API) | `https://catboy.best/` |
-| `TOMYUM_MIRROR__REQUESTSPERMINUTE` | Requests a minute to it | `120` |
-| `TOMYUM_MIRROR__USERAGENT` | How the server introduces itself | names your website |
-| `TOMYUM_DIRECT__MIRRORBASEURL` | osu!direct's mirror (mino-compatible search API) | `https://osu.direct` |
-| `TOMYUM_DIRECT__SEARCHPATH` | Its search path | `/api/search` |
-| `TOMYUM_DIRECT__SETPATH` | Its set lookup path | `/api/s/{0}` |
-| `TOMYUM_DIRECT__DOWNLOADPATH` | Its `.osz` download path | `/api/d/{0}` |
-| `TOMYUM_DIRECT__THUMBNAILBASEURL` | Where `b.` sends osu!'s thumbnails | `https://b.ppy.sh` |
-
-### pp
-
-The `Performance` settings route modes to pp backends. See
-[pp reworks](/features/pp-reworks#routing-relax-and-autopilot-to-the-sidecar).
-
-| Name | What it does | Default |
-|---|---|---|
-| `TOMYUM_PERFORMANCE__DEFAULT` | Backend for modes no route matches | `official` |
-| `TOMYUM_PERFORMANCE__ROUTES__<n>__MODES__<m>` | Modes a route matches (`vanilla`, `relax`, `autopilot`, `all`, a short name or a number) | none |
-| `TOMYUM_PERFORMANCE__ROUTES__<n>__BACKEND` | The backend for that route | |
-| `TOMYUM_PERFORMANCE__BACKENDS__<name>__TYPE` | `inprocess-lazer` or `http` | `inprocess-lazer` |
-| `TOMYUM_PERFORMANCE__BACKENDS__<name>__URL` | An `http` backend's address | |
-| `TOMYUM_PERFORMANCE__BACKENDS__<name>__TIMEOUTMS` | Its timeout | `3000` |
-| `TOMYUM_PERFORMANCE__BACKENDS__<name>__FALLBACK` | Backend to use when it fails (else 0 pp) | none |
-| `TOMYUM_PERFORMANCE__VANILLAPP` | Variants worth what the same play without Relax/Autopilot is worth (`relax`, `autopilot`, separated by commas or spaces): a 727pp play is 727pp on those boards too, instead of a relax formula. The variant still picks the route. | none |
-
-### Plugins
-
-| Name | What it does | Default |
-|---|---|---|
-| `TOMYUM_PLUGINS__DIRECTORY` | Where plugins load from | `plugins` |
-| `TOMYUM_PLUGINS__ALLOWLOOSESOURCE` | Compile loose `.cs` plugins | `true` |
-| `TOMYUM_PLUGINS__TRUSTED__<n>` | Plugin ids with raw database access | none |
-| `TOMYUM_PLUGINS__<id>__<setting>` 🔒 when it's a token | A plugin's own settings | |
-
-### Anti-cheat
-
-| Name | What it does | Default |
-|---|---|---|
-| `TOMYUM_ANTICHEAT__DEVMODE` | Skip anti-cheat checks (development only) | `false` |
-| `TOMYUM_ANTICHEAT__OLDCLIENTS__SECRET` 🔒 | The secret patched old builds' proofs are made from; empty turns the check off | empty |
-| `TOMYUM_ANTICHEAT__OLDCLIENTS__REQUIRE` | Refuse old builds that fail the check (otherwise only logged) | `false` |
-
-## `osu-web.env` (the website)
-
-[`deploy/production/osu-web.env.example`](https://github.com/somtum-fun/TomYum-OSS/blob/main/deploy/production/osu-web.env.example),
-copied to `osu-web.env`. These are osu-web's own settings plus the fork's.
-
-### Basics
-
-| Name | What it does | Example value |
-|---|---|---|
-| `APP_ENV`, `APP_DEBUG`, `APP_LOG_LEVEL`, `LOG_CHANNEL` | Production mode, logging to stderr | `production`, `false`, `warning`, `stderr` |
-| `DB_DATABASE` | The website's database | `osu` |
-| `CACHE_DRIVER`, `SESSION_DRIVER`, `BROADCAST_DRIVER`, `QUEUE_DRIVER` | All on Redis | `redis` |
-| `TRUSTED_PROXIES` | Trust Caddy and the tunnel's forwarded headers (not `*`, which is ignored) | `PRIVATE_SUBNETS` |
-| `BANCHO_BOT_USER_ID` | BanchoBot's user id | `3` |
-| `TOMYUM_MANAGES_RANKING` | TomYum manages ranking | `true` |
-| `TOMYUM_RANKING_INACTIVE_DAYS` | The rankings' inactivity rule, the same number as TomYum's `TOMYUM_RANKING__INACTIVEDAYS` | `0` |
-| `CLIENT_CHECK_VERSION` | Check lazer builds (players use the stock client) | `false` |
-| `REGISTRATION_MODE_WEB` | Allow sign-ups on the website (in-game sign-up always works) | `true` |
-| `USER_BYPASS_VERIFICATION` | Skip emailed login codes; keep `true` without a mail server | `true` |
-| `TOMYUM_SERVER_NAME` | The website's name for your server | |
-
-### Mail
-
-Without these, mail is only written to the log.
-
-| Name | What it does | Example |
-|---|---|---|
-| `MAIL_DRIVER` | | `smtp` |
-| `MAIL_HOST`, `MAIL_PORT`, `MAIL_ENCRYPTION` | Your SMTP server | `smtp.example.com`, `587`, `tls` |
-| `MAIL_USERNAME` | The SMTP login | `noreply@example.com` |
-| `MAIL_PASSWORD` 🔒 | Its password or token | |
-| `MAIL_ADDRESS`, `MAIL_SENDER` | The From address and name | `noreply@example.com` |
-
-### Tickets
-
-See [tickets](/features/tickets).
-
-| Name | What it does | Default |
-|---|---|---|
-| `TICKETS_IMAP_HOST` | Turns on reading the support mailbox over IMAP | empty |
-| `TICKETS_IMAP_PORT`, `TICKETS_IMAP_FOLDER` | | `993`, `INBOX` |
-| `TICKETS_IMAP_USERNAME`, `TICKETS_IMAP_PASSWORD` 🔒 | The mailbox login | the SMTP login |
-| `TICKETS_MAIL_DOMAIN` | The ticket addresses' domain | the site's, without `osu.` |
-| `TICKETS_ENABLED` | `false` stops fetching | |
-
-### Beatmap ranking
-
-| Name | What it does | Default |
-|---|---|---|
-| `BEATMAPSET_REQUIRED_HYPE` | Hype before BNs can nominate | `1` |
-| `BEATMAPSET_REQUIRED_NOMINATIONS` | Nominations to qualify | `2` |
-| `BEATMAPSET_MINIMUM_DAYS_FOR_RANK` | Days in qualified before ranking | `1` |
-| `BEATMAPSET_RANK_PER_DAY`, `BEATMAPSET_RANK_PER_RUN` | How many sets rank a day and per run (`0`: no limit) | `0`, `0` |
-
-### Account connections
-
-The website's Connections page (account settings), for linking an osu! account or Discord.
-
-| Name | What it does |
+| Setting | Environment variable |
 |---|---|
-| `OSU_LINK_CLIENT_ID`, `OSU_LINK_CLIENT_SECRET` 🔒 | osu! OAuth app for linking an osu! account |
-| `DISCORD_OAUTH_CLIENT_ID`, `DISCORD_OAUTH_CLIENT_SECRET` 🔒 | Discord application for linking Discord |
+| `Irc:Port` | `TOMYUM_IRC__PORT` |
+| `Bancho:Tcp:Enabled` | `TOMYUM_BANCHO__TCP__ENABLED` |
+| `Plugins:Trusted` (a list) | `TOMYUM_PLUGINS__TRUSTED__0`, `TOMYUM_PLUGINS__TRUSTED__1`, ... |
 
-### Set by `docker-compose.yml`
+The same in `config/tomyum.yaml`:
 
-Values in `osu-web.env` don't override these: `APP_URL`, `APP_KEY`, `SESSION_DOMAIN`, `DB_HOST`,
-`DB_USERNAME`, `DB_PASSWORD`, `REDIS_HOST`, `NOTIFICATION_REDIS_HOST`, `ES_HOST`, `ES_SOLO_SCORES_HOST`,
-`BEATMAPS_DIFFICULTY_CACHE_SERVER_URL`, `SHARED_INTEROP_SECRET`, `TOMYUM_ADMIN_URL`, `OSU_API_KEY`,
-`USER_ACHIEVEMENT_ICON_PREFIX`, `USER_BADGE_IMAGE_PREFIX`, `UPDATE_STREAMS`, `IS_DEVELOPMENT_DEPLOY`.
-Change them in `.env` (where they come from it) or in a `docker-compose.override.yml`.
+```yaml
+irc:
+  port: 6667
+bancho:
+  tcp:
+    enabled: true
+plugins:
+  trusted:
+    - tomyum.metrics
+```
 
-## `gateway.env`
+After changing `tomyum.env` on a production server, `docker compose up -d` applies it. Settings in the compose file
+(`TOMYUM_DATABASE__*`, `TOMYUM_REDIS__CONFIGURATION`, `TOMYUM_SERVER__DOMAIN` and others) come from `.env`: change
+them there, not in `tomyum.env`.
 
-For [TomYum.Gateway](/operations/gateway#settings) on its own machine.
+## The server
 
-## Not in use yet
+| Setting | Environment variable | Default | What it does |
+|---|---|---|---|
+| `Server:Domain` | `TOMYUM_SERVER__DOMAIN` | `localhost` | Your domain. TomYum answers `c.<domain>`, `osu.<domain>` and the other [hostnames](/guide/domains) from it. Set from `DOMAIN` in `.env`. |
+| `Server:Name` | `TOMYUM_SERVER__NAME` | `TomYum` | Your server's name in BanchoBot's messages and the in-game restart notice. |
+| `Bancho:BotUserId` | `TOMYUM_BANCHO__BOTUSERID` | `3` | BanchoBot's user id. Set it before the first start, and the same as the website's `BANCHO_BOT_USER_ID`. |
+| `Bancho:BotName` | `TOMYUM_BANCHO__BOTNAME` | `BanchoBot` | BanchoBot's name. |
+| `Ranking:InactiveDays` | `TOMYUM_RANKING__INACTIVEDAYS` | `0` | Players with no score in a mode for this many days leave its rankings until their next score. `0` turns it off. Use the same number as the website's `TOMYUM_RANKING_INACTIVE_DAYS`. |
+| `Ranking:ClearScoresOnRank` | `TOMYUM_RANKING__CLEARSCORESONRANK` | `true` | When a difficulty becomes ranked or approved, its leaderboard starts empty (its earlier scores are deleted, in every mode). `false` keeps them, and they get pp. |
+| `Beatmaps:SyncHours` | `TOMYUM_BEATMAPS__SYNCHOURS` | `6` | How often newly ranked and loved maps are imported from osu!. `0` turns it off. |
+| `Osu:RequestsPerMinute` | `TOMYUM_OSU__REQUESTSPERMINUTE` | `50` | The budget for osu!'s API, shared by everything that asks it. |
+| `GeoIp:Download` | `TOMYUM_GEOIP__DOWNLOAD` | `true` | Download DB-IP's free country database monthly, for players Cloudflare can't place. |
+| `Bancho:MaxQueuedMegabytesTotal` | `TOMYUM_BANCHO__MAXQUEUEDMEGABYTESTOTAL` | none | A memory budget for all sessions' outgoing queues together. Past it, the sessions furthest behind are ended. |
+| `Bancho:PacketBudget:Enforce` | `TOMYUM_BANCHO__PACKETBUDGET__ENFORCE` | `true` | Drops packets that make work for other players (presence, room changes) when one session sends far more than any game does. `false` only logs them. |
+| `Admin:Hosts` | `TOMYUM_ADMIN__HOSTS__0`, ... | `server`, `localhost`, `127.0.0.1` | The host names the website's staff panels may reach TomYum's admin API on. Never a public one. |
 
-`config/tomyum.yaml.example` also has a `storage` section (R2, S3, OVH, Azure, local). Object storage
-isn't implemented yet, and TomYum doesn't read those settings: files go to the `server-data` volume.
+## Where files go
+
+All of these are inside `/app/data`, the `server-data` volume, in production. With [object storage](/operations/object-storage),
+replays, screenshots and custom beatmaps are copied there too.
+
+| Setting | Environment variable | Default | What's there |
+|---|---|---|---|
+| `Replays:Path` | `TOMYUM_REPLAYS__PATH` | `data/replays` | osu!stable replays |
+| `Replays:LazerPath` | `TOMYUM_REPLAYS__LAZERPATH` | none | osu!lazer replays, written by the spectator server (the compose file sets it) |
+| `Screenshots:Path` | `TOMYUM_SCREENSHOTS__PATH` | `data/screenshots` | Screenshots players upload from the game |
+| `Beatmaps:Path` | `TOMYUM_BEATMAPS__PATH` | `data/beatmaps` | [Custom beatmap](/features/custom-beatmaps) sets |
+| `Assets:CachePath` | `TOMYUM_ASSETS__CACHEPATH` | `data/assets` | Medal icons and badges fetched from ppy's servers, and your own |
+| `GeoIp:Path` | `TOMYUM_GEOIP__PATH` | `data/geoip` | The country database |
+| `Previews:MaxCached` | `TOMYUM_PREVIEWS__MAXCACHED` | `20000` | Audio previews kept on disk; the oldest go first |
+| `Previews:Ffmpeg` | `TOMYUM_PREVIEWS__FFMPEG` | `ffmpeg` | The ffmpeg used to cut custom sets' audio previews |
+| `OsuWeb:OAuthPublicKeyPath` | `TOMYUM_OSUWEB__OAUTHPUBLICKEYPATH` | `oauth-public.key` | The website's login key, to check osu!lazer's logins for beatmap submission (the compose file mounts it) |
+| `OsuWeb:LazerClientId` | `TOMYUM_OSUWEB__LAZERCLIENTID` | `5` | osu!lazer's login client on the website |
+
+## Database
+
+MySQL. The production compose file sets all of these; on your computer, `config/appsettings.Development.json` does.
+
+| Setting | Environment variable | Default | What it does |
+|---|---|---|---|
+| `Database:Enabled` | `TOMYUM_DATABASE__ENABLED` | `false` | Whether MySQL persistence is active. When `false` the server falls back to the in-memory repository (tests and quick local runs without a database). Turn on in `config`/env once a database is reachable. |
+| `Database:Host` | `TOMYUM_DATABASE__HOST` | `localhost` | Database host. Defaults to `localhost` for local development. |
+| `Database:Port` | `TOMYUM_DATABASE__PORT` | `3306` | Database port. |
+| `Database:Name` | `TOMYUM_DATABASE__NAME` | `tomyum` | Schema/database name. |
+| `Database:User` | `TOMYUM_DATABASE__USER` | `tomyum` | Database user. |
+| `Database:Password` | `TOMYUM_DATABASE__PASSWORD` | none | Database password (injected from the environment, never committed). |
+| `Database:ConnectionString` | `TOMYUM_DATABASE__CONNECTIONSTRING` | none | Optional full connection string. When set (non-empty), it is used verbatim and the discrete fields are ignored; useful for environments that supply a single connection URI. |
+| `Database:OsuWebName` | `TOMYUM_DATABASE__OSUWEBNAME` | none | Name of osu-web's database on the same MySQL server (typically `osu`). When set, player accounts live in osu-web's `phpbb_users` instead of TomYum's own `users` table, so one account works on the website and in-game. Empty keeps TomYum's own table. See `docs/osu-web.md`. |
+| `Database:OsuWebIndexPrefix` | `TOMYUM_DATABASE__OSUWEBINDEXPREFIX` | none | osu-web's Elasticsearch index prefix (its `ES_INDEX_PREFIX`, empty by default). New scores are queued for osu-web's score indexer under this prefix. |
+| `Database:OsuWebChatName` | `TOMYUM_DATABASE__OSUWEBCHATNAME` | `osu_chat` | osu-web's chat database (its `DB_DATABASE_CHAT`), where private messages are. |
+| `Database:OsuWebMpName` | `TOMYUM_DATABASE__OSUWEBMPNAME` | `osu_mp` | osu-web's multiplayer database (its `DB_DATABASE_MP`), where match history is. |
+| `Database:OsuWebImportPacks` | `TOMYUM_DATABASE__OSUWEBIMPORTPACKS` | `false` | Whether the osu! API's beatmap pack tags create packs on the website (`osu_beatmappacks`) and set each imported set's pack membership. Off by default: staff make this server's packs on the website (Staff panel › Beatmap packs). `TOMYUM_DATABASE__OSUWEBIMPORTPACKS=true` brings back osu!'s packs. |
+| `Database:MaxPoolSize` | `TOMYUM_DATABASE__MAXPOOLSIZE` | `48` | Most connections TomYum keeps to each database (its own, the website's, multiplayer's: one pool each). MySQL refuses connections past its `max_connections` (151 by default) for everyone, the website included, so a burst (everyone logging in again after a restart) waits briefly for a pooled connection instead. Three pools of 48 stay under MySQL's default limit. MySqlConnector's own default is 100 per database. Ignored when ConnectionString sets it. |
+| `Database:PoolIdleSeconds` | `TOMYUM_DATABASE__POOLIDLESECONDS` | `60` | Seconds an unused pooled connection is kept open (MySqlConnector's default is 180). |
+
+## Redis
+
+Redis, for shared state and caches. Required when accounts are the website's.
+
+| Setting | Environment variable | Default | What it does |
+|---|---|---|---|
+| `Redis:Configuration` | `TOMYUM_REDIS__CONFIGURATION` | none | A StackExchange.Redis configuration (e.g. `redis:6379`); empty or `none`: no Redis, state in memory. |
+
+## The website (OsuWeb)
+
+How TomYum reaches the website's internal API. Both values are needed: without them medals are written straight to the website's tables, without activity entries.
+
+| Setting | Environment variable | Default | What it does |
+|---|---|---|---|
+| `OsuWeb:InteropUrl` | `TOMYUM_OSUWEB__INTEROPURL` | none | Where TomYum reaches osu-web, e.g. `http://nginx` inside osu-web's compose network. osu-web verifies the signature against the URL it sees, so use a URL whose host it receives unchanged (no port rewriting proxy in between). |
+| `OsuWeb:InteropSecret` | `TOMYUM_OSUWEB__INTEROPSECRET` | none | osu-web's `SHARED_INTEROP_SECRET` (a secret: set via `TOMYUM_OSUWEB__INTEROPSECRET`). |
+
+## osu!'s API (Osu)
+
+osu!'s API, for beatmap details. Without a key, lookups use mirrors only. `Osu:RequestsPerMinute` (default 50) is the budget shared by everything that asks it.
+
+| Setting | Environment variable | Default | What it does |
+|---|---|---|---|
+| `Osu:ApiKey` | `TOMYUM_OSU__APIKEY` | none | osu! v1 API key. When empty, the keyless mirror is used. |
+| `Osu:ClientId` | `TOMYUM_OSU__CLIENTID` | none | osu! API v2 OAuth application id (descriptions, nominators); optional. |
+| `Osu:ClientSecret` | `TOMYUM_OSU__CLIENTSECRET` | none | osu! API v2 OAuth application secret; optional. |
+
+## Lookup mirror (Mirror)
+
+The beatmap mirror asked before osu!'s API, until staff set mirrors in the admin panel ([Beatmaps and mirrors](/features/beatmaps)).
+
+| Setting | Environment variable | Default | What it does |
+|---|---|---|---|
+| `Mirror:Enabled` | `TOMYUM_MIRROR__ENABLED` | `true` | Whether map lookups ask the mirror first (default yes). |
+| `Mirror:Url` | `TOMYUM_MIRROR__URL` | `https://catboy.best/` | A mirror with osu!'s v2 answers at `api/v2/b\|s\|md5/…` (catboy.best's API). |
+| `Mirror:RequestsPerMinute` | `TOMYUM_MIRROR__REQUESTSPERMINUTE` | `120` | How many requests a minute this server makes to it. |
+| `Mirror:UserAgent` | `TOMYUM_MIRROR__USERAGENT` | none | How the server introduces itself; defaults to naming its website (catboy.best refuses anonymous clients, and ones whose link doesn't lead anywhere public). |
+
+## osu!direct and downloads (Direct)
+
+osu!direct search and the download mirror, until staff set mirrors in the admin panel.
+
+| Setting | Environment variable | Default | What it does |
+|---|---|---|---|
+| `Direct:MirrorBaseUrl` | `TOMYUM_DIRECT__MIRRORBASEURL` | `https://osu.direct` | Base URL of the beatmap mirror (no trailing slash). Default: `https://osu.direct`. |
+| `Direct:SearchPath` | `TOMYUM_DIRECT__SEARCHPATH` | `/api/search` | Path appended to MirrorBaseUrl for search requests. Default: `/api/search`. |
+| `Direct:SetPath` | `TOMYUM_DIRECT__SETPATH` | `/api/s/{0}` | Path template for a single beatmap set lookup by set id. `{0}` is replaced with the set id. Default: `/api/s/{0}`. |
+| `Direct:BeatmapPath` | `TOMYUM_DIRECT__BEATMAPPATH` | `/api/b/{0}` | Path template for one difficulty by its id (its `ParentSetID` gives the set). Default: `/api/b/{0}`. |
+| `Direct:ChecksumPath` | `TOMYUM_DIRECT__CHECKSUMPATH` | `/api/md5/{0}` | Path template for one difficulty by its checksum (its `ParentSetID` gives the set). Default: `/api/md5/{0}`. |
+| `Direct:DownloadPath` | `TOMYUM_DIRECT__DOWNLOADPATH` | `/api/d/{0}` | Path template for .osz downloads redirected to the mirror. `{0}` is replaced with the set id. Default: `/api/d/{0}`. |
+| `Direct:ThumbnailBaseUrl` | `TOMYUM_DIRECT__THUMBNAILBASEURL` | `https://b.ppy.sh` | Base URL for beatmap assets (thumbnails, audio previews, etc.) served from ppy's CDN. Every request to the `b.` subdomain is redirected to this base with the path forwarded verbatim; the same strategy as bancho.py's `map.py` domain. Default: `https://b.ppy.sh`. |
+
+## Beatmap pack downloads (Packs)
+
+Zips of a beatmap pack's sets, built on demand and kept on disk.
+
+| Setting | Environment variable | Default | What it does |
+|---|---|---|---|
+| `Packs:Path` | `TOMYUM_PACKS__PATH` | `data/packs` | Folder of the built zips (default `data/packs`, inside the server's data volume). |
+| `Packs:MaxBytes` | `TOMYUM_PACKS__MAXBYTES` | 4 GiB | The most one pack's zip may weigh; a bigger pack fails to build (default 4 GiB). |
+| `Packs:DelayBetweenSets` | `TOMYUM_PACKS__DELAYBETWEENSETS` | 1 s | Pause between two sets' downloads, to go easy on the mirror. |
+
+## pp (Performance)
+
+Which calculator works out each mode's pp. Routes and backends are described on [pp and pp reworks](/features/pp-reworks#akatsuki-s-pp-for-relax-and-autopilot).
+
+| Setting | Environment variable | Default | What it does |
+|---|---|---|---|
+| `Performance:Default` | `TOMYUM_PERFORMANCE__DEFAULT` | `official` | Backend used when no route matches. Must be a key in Backends. |
+| `Performance:Routes` | `TOMYUM_PERFORMANCE__ROUTES` | none | See [pp and pp reworks](/features/pp-reworks). |
+| `Performance:Backends` | `TOMYUM_PERFORMANCE__BACKENDS` | none | See [pp and pp reworks](/features/pp-reworks). |
+| `Performance:OsuCacheDirectory` | `TOMYUM_PERFORMANCE__OSUCACHEDIRECTORY` | none | Directory for the on-disk raw `.osu` cache (see OsuFileCache). When null or empty, defaults to `data/osu-cache` under the app base directory. Point this at a shared volume to dedupe downloads across replicas, or at the same path the sidecar uses. |
+| `Performance:OsuCacheMaxMegabytes` | `TOMYUM_PERFORMANCE__OSUCACHEMAXMEGABYTES` | `5120` | Size cap of the `.osu` cache in megabytes (default 5120 = 5 GB): past it, the least recently used downloaded files are removed (they're downloaded again when needed). Custom maps are never removed. 0 = no cap. |
+| `Performance:VanillaPp` | `TOMYUM_PERFORMANCE__VANILLAPP` | none | The variants whose scores are worth what the same score without Relax/Autopilot is worth ("relax", "autopilot", both separated by commas or spaces, or none; none by default): a 727pp play is 727pp on the relax and autopilot boards too, instead of ppy's or a sidecar's relax formula. The variant still picks the route (backend). A string, not a list: the config binder adds to a list's defaults. |
+
+## osu!lazer's daily challenge (DailyChallenge)
+
+TomYum keeps the website's daily challenge queue filled ([osu!lazer](/clients/lazer#daily-challenge)).
+
+| Setting | Environment variable | Default | What it does |
+|---|---|---|---|
+| `DailyChallenge:Enabled` | `TOMYUM_DAILYCHALLENGE__ENABLED` | `true` | Keep the queue filled (false: staff fill `daily_challenge_queue` themselves). |
+| `DailyChallenge:DaysAhead` | `TOMYUM_DAILYCHALLENGE__DAYSAHEAD` | `7` | How many days are kept queued. |
+| `DailyChallenge:Weekly` | `TOMYUM_DAILYCHALLENGE__WEEKLY` | `true` | Star ratings by weekday, as osu! does it (WeeklyStars): Thursday 3–3.5★ up to Wednesday 6–6.5★. False: every day between MinStars and MaxStars. |
+| `DailyChallenge:MinStars` | `TOMYUM_DAILYCHALLENGE__MINSTARS` | `4.0` |  |
+| `DailyChallenge:MaxStars` | `TOMYUM_DAILYCHALLENGE__MAXSTARS` | `6.5` |  |
+| `DailyChallenge:Rulesets` | `TOMYUM_DAILYCHALLENGE__RULESETS` | `osu` | The rulesets, one per day in turn (e.g. `osu`, or `osu,osu,taiko,osu,osu,catch,mania`). |
+
+## IRC (Irc)
+
+The IRC server ([Chat, IRC and commands](/features/irc)).
+
+| Setting | Environment variable | Default | What it does |
+|---|---|---|---|
+| `Irc:Enabled` | `TOMYUM_IRC__ENABLED` | `true` | Whether it runs (default yes). |
+| `Irc:Port` | `TOMYUM_IRC__PORT` | `6667` | The TCP port (osu!'s is 6667). |
+| `Irc:ServerName` | `TOMYUM_IRC__SERVERNAME` | none | The server's name in replies, e.g. `irc.sundei.eu`; defaults to `irc.<Server:Domain>`. |
+| `Irc:KeyPageUrl` | `TOMYUM_IRC__KEYPAGEURL` | none | With website accounts: the account settings page where players make their IRC key. |
+| `Irc:MaxConnectionsPerAddress` | `TOMYUM_IRC__MAXCONNECTIONSPERADDRESS` | `16` | How many connections one address may have open at once (a player needs one; a few bots more, and several players can share one address behind carrier-grade NAT). Loopback and private addresses aren't limited. |
+
+## Bancho over TCP (Bancho:Tcp)
+
+For osu! builds up to mid-2013 ([old clients](/clients/old-clients)).
+
+| Setting | Environment variable | Default | What it does |
+|---|---|---|---|
+| `Bancho:Tcp:Enabled` | `TOMYUM_BANCHO__TCP__ENABLED` | `false` | Off by default: TCP needs a public address for the ports. |
+| `Bancho:Tcp:Ports` | `TOMYUM_BANCHO__TCP__PORTS` | `[13380, 13381, 13382, 13383, 13384]` | The ports old clients connect to (osu!'s were 13380 to 13384). |
+| `Bancho:Tcp:ProxyProtocol` | `TOMYUM_BANCHO__TCP__PROXYPROTOCOL` | `false` | Connections start with a PROXY protocol header (a relay such as frp): the player's real address. |
+| `Bancho:Tcp:MaxConnectionsPerAddress` | `TOMYUM_BANCHO__TCP__MAXCONNECTIONSPERADDRESS` | `64` | Connections one public address may have open at once (players behind one carrier NAT share an address, and a tournament setup is 17). Loopback/private peers, and a PROXY-protocol relay, aren't limited. |
+
+## Gateway
+
+The link with TomYum.Gateway ([Gateway](/operations/gateway)).
+
+| Setting | Environment variable | Default | What it does |
+|---|---|---|---|
+| `Gateway:Key` | `TOMYUM_GATEWAY__KEY` | none | The secret the gateway sends with every request (the same `Gateway:Key` on both). Empty turns the link off: the player address it passes on isn't trusted and its IRC relay is refused. |
+
+## Device verification (ClientVerification)
+
+Confirming new devices on the website, as osu! does ([osu!stable](/clients/stable#device-verification)).
+
+| Setting | Environment variable | Default | What it does |
+|---|---|---|---|
+| `ClientVerification:Enabled` | `TOMYUM_CLIENTVERIFICATION__ENABLED` | `false` | Whether new devices must be confirmed on the website. Default: off. |
+| `ClientVerification:OldClients` | `TOMYUM_CLIENTVERIFICATION__OLDCLIENTS` | `Unverified` | What happens to a build that can't be asked to verify a device (before b20151228 and not patched for it, see docs/old-clients.md) when its device would need verifying (`TOMYUM_CLIENTVERIFICATION__OLDCLIENTS`). Default: Unverified. |
+| `ClientVerification:DownloadsUrl` | `TOMYUM_CLIENTVERIFICATION__DOWNLOADSURL` | none | Where a refused old client is sent for a client that can verify (`TOMYUM_CLIENTVERIFICATION__DOWNLOADSURL`). Default: the website's download page, `https://osu.<domain>/home/download`. |
+
+## Patched old builds (Anticheat:OldClients)
+
+For servers that ship their own patched old builds ([old clients](/clients/old-clients#patched-builds-of-your-own)).
+
+| Setting | Environment variable | Default | What it does |
+|---|---|---|---|
+| `Anticheat:OldClients:Require` | `TOMYUM_ANTICHEAT__OLDCLIENTS__REQUIRE` | `false` | Whether old builds that fail the check are refused (off: it's only logged). Default: off. |
+| `Anticheat:OldClients:Secret` | `TOMYUM_ANTICHEAT__OLDCLIENTS__SECRET` | none | The secret the patched builds' keys are made from (the patcher gets the same one). Empty: off. |
+
+## Last.fm (LastFm)
+
+Scrobbling players' plays ([osu!lazer](/clients/lazer#last-fm)).
+
+| Setting | Environment variable | Default | What it does |
+|---|---|---|---|
+| `LastFm:ApiKey` | `TOMYUM_LASTFM__APIKEY` | none |  |
+| `LastFm:ApiSecret` | `TOMYUM_LASTFM__APISECRET` | none |  |
+
+## Plugins
+
+The plugin host. Each plugin's own settings live under `Plugins:<plugin id>` ([Installing plugins](/operations/plugins)).
+
+| Setting | Environment variable | Default | What it does |
+|---|---|---|---|
+| `Plugins:Directory` | `TOMYUM_PLUGINS__DIRECTORY` | `plugins` | Directory scanned for plugins, relative to the repo root (or absolute). |
+| `Plugins:AllowLooseSource` | `TOMYUM_PLUGINS__ALLOWLOOSESOURCE` | `true` | When false, loose `.cs` plugin folders are ignored (only compiled `.dll` load). |
+| `Plugins:Trusted` | `TOMYUM_PLUGINS__TRUSTED` | none | Plugin ids granted trusted raw DB access (Data). Anything not listed gets `Data == null` and must stay within events/commands/HTTP (ADR-0007). |
+
+## Object storage (storage)
+
+Copying replays, screenshots and custom beatmaps to S3, R2, MinIO, B2, Wasabi, OVH or Azure Blob. It's off unless you
+configure a provider; [Object storage](/operations/object-storage) has the settings with examples for each provider.
+
+## The website's settings
+
+The website has its own settings in `osu-web.env`: mail, sign-up rules, nominations, tickets. See
+[The website](/guide/osu-web#the-website-s-settings).
+
+---
+
+This page was checked against TomYum-OSS's options classes and every setting the server reads. If you find one
+missing or wrong, please [open an issue](https://github.com/somtum-fun/tomyum-docs/issues).

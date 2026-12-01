@@ -4,32 +4,29 @@ layout: home
 hero:
   name: TomYum
   text: An osu! server in C#
-  tagline: For lazer, stable and clients back to 2008. Open source, MIT licensed, and the base of the server somtum.fun runs.
+  tagline: osu!lazer, osu!stable and builds back to 2008 on one server, with ppy's website next to it. Open source under the MIT licence. It's what somtum.fun runs on.
   image:
     light: /logo.png
     dark: /logo-dark.png
     alt: TomYum
   actions:
     - theme: brand
-      text: Get started
+      text: What is TomYum?
       link: /guide/introduction
     - theme: alt
-      text: Try it locally
+      text: Try it on your computer
       link: /guide/local-testing
     - theme: alt
-      text: GitHub
-      link: https://github.com/somtum-fun/TomYum-OSS
-    - theme: alt
-      text: Discord
-      link: /guide/community
+      text: Write a plugin
+      link: /develop/plugins
 
 features:
-  - title: Every client
-    details: lazer, stable and old clients (2008-2015) on one server, with one account and shared leaderboards.
-  - title: The full website
-    details: Runs ppy's osu-web alongside, on the same database, for profiles, rankings, forums and beatmaps.
-  - title: Spectating, IRC and bots
-    details: lazer and stable spectating, IRC for chat clients and tournaments, and bot accounts.
-  - title: Plugins
-    details: Add commands, pages and features in C# without forking the server.
+  - title: One account, every client
+    details: Players log in with the same account from osu!lazer, today's osu!stable and old builds, and share leaderboards, chat and friends.
+  - title: The real website
+    details: ppy's osu-web runs alongside on the same database, so profiles, rankings, the forum and beatmap pages work like on osu.ppy.sh.
+  - title: Install in one command
+    details: setup.sh builds and starts everything with Docker Compose behind a Cloudflare Tunnel. No open web ports on your machine.
+  - title: Plugins in C#
+    details: Add commands, HTTP pages and reactions to game events without forking the server. A plugin can be a single .cs file.
 ---

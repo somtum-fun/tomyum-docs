@@ -1,41 +1,23 @@
-# pp reworks
+# pp and pp reworks
 
-TomYum works out pp with two libraries, can route each mode to one of them, and can redo every
-score's pp from the admin panel when a library changes.
+## Where pp comes from
 
-## The pp libraries
+| Plays | Calculator |
+|---|---|
+| Vanilla (no Relax or Autopilot), osu!stable and osu!lazer | ppy's own, `ppy.osu.Game.Rulesets.*`. TomYum uses it in the game, and ppy's score processor uses the same version for the website, so the two numbers match. |
+| Relax and Autopilot | ppy's calculator by default. Optionally [akatsuki-pp-rs](https://github.com/osuAkatsuki/akatsuki-pp-rs) (Akatsuki's Relax formula), through the `pp-sidecar` (below). |
+| [Custom rulesets](/features/custom-rulesets) | Pla-ra. |
 
-| | Library | Used by | Pinned in |
-|---|---|---|---|
-| Vanilla | ppy's `ppy.osu.Game.Rulesets.*` | TomYum (stable scores) and ppy's score processor (lazer, the website) | `src/TomYum.Performance/TomYum.Performance.csproj`, `deploy/score-processor/Dockerfile` (`PROCESSOR_REF`) |
-| Relax / Autopilot | [akatsuki-pp-rs](https://github.com/osuAkatsuki/akatsuki-pp-rs) | the `pp-sidecar` (osu! Relax: Akatsuki's `osu_2019` formula) | `sidecars/pp-sidecar/Cargo.lock` |
+Only ranked and approved maps give pp.
 
-Vanilla pp has to match between TomYum and the processor, so the newest vanilla version is the one the
-processor's newest commit uses.
+Relax and Autopilot have their own leaderboards and rankings, so a Relax play's pp never mixes with vanilla pp.
+If you'd rather Relax and Autopilot plays get the same pp a vanilla play would, set `Performance:VanillaPp` to
+`relax`, `autopilot`, or both (`TOMYUM_PERFORMANCE__VANILLAPP=relax,autopilot`).
 
-## Routing Relax and Autopilot to the sidecar
+## Akatsuki's pp for Relax and Autopilot
 
-By default TomYum works out **every** mode in-process with ppy's calculator. To give Relax and
-Autopilot akatsuki-pp-rs's pp, run the
-[`pp-sidecar`](https://github.com/somtum-fun/TomYum-OSS/tree/main/sidecars/pp-sidecar) and route those
-modes to it (the `Performance` settings):
-
-```yaml
-performance:
-  routes:
-    - { modes: [vanilla],          backend: official }
-    - { modes: [relax, autopilot], backend: akatsuki }
-  backends:
-    official: { type: inprocess-lazer }
-    akatsuki: { type: http, url: "http://pp-sidecar:9000/pp", timeoutMs: 2000, fallback: official }
-```
-
-Mode tokens are a group (`vanilla`, `relax`, `autopilot`, `all`), a short name (`rx!catch`, …) or a
-number (0–11). With `fallback`, TomYum uses the official calculator while the sidecar is down; without
-it, the score gets 0 pp. TomYum refuses to start if a route names a backend that isn't defined.
-
-The production stack doesn't include the sidecar, and reads no YAML. Add the service and the routes
-in a `docker-compose.override.yml` next to `docker-compose.yml`:
+The production stack doesn't include the `pp-sidecar`. To use it, add it with a `docker-compose.override.yml` next
+to `docker-compose.yml` in `deploy/production` (Docker Compose reads both):
 
 ```yaml
 services:
@@ -56,50 +38,70 @@ services:
       TOMYUM_PERFORMANCE__BACKENDS__akatsuki__FALLBACK: official
 ```
 
-Then `docker compose up -d --build pp-sidecar server`. After changing which backend a mode uses,
-start a pp rework for those modes (below), so older scores get the new pp too.
+```bash
+docker compose up -d --build pp-sidecar server
+```
 
-## The pp updater
+Then start a pp rework of Relax and Autopilot (below), so older scores get the new pp too.
 
-[`deploy/pp-updater`](https://github.com/somtum-fun/TomYum-OSS/tree/main/deploy/pp-updater) is a small
-Python service on the host (systemd `tomyum-pp-updater`, as root: it drives Docker, so no container
-needs Docker's socket). Every 6 hours, or on **Check now**, it compares the pins with the newest
-versions; **Admin → pp rework → pp libraries** shows both. **Update** asks it to:
+How routing works:
 
-- **Relax/Autopilot:** `cargo update -p akatsuki-pp`, build and restart the `pp-sidecar`, check its
-  `/version`, commit `Cargo.lock`, then start a rework of Relax and Autopilot.
-- **Vanilla:** move the processor to its newest commit and TomYum's packages to its ppy version, check
-  TomYum builds, build and restart `server` and `score-processor`, commit the pins, then start a rework
-  of the vanilla modes.
+- Each route lists modes and the backend that works out their pp. The first route that matches wins; modes no
+  route matches use `Performance:Default` (`official`).
+- A mode can be a group (`vanilla`, `relax`, `autopilot`, `all`), a short name (`rx!catch`) or a number (0 to 11).
+- `fallback: official` uses ppy's calculator while the sidecar is down. Without a fallback, a score that comes in
+  while it's down gets 0 pp.
+- TomYum refuses to start if a route names a backend that isn't defined, so a typo can't quietly give everyone 0 pp.
 
-A failed build puts the pins back and leaves the running containers alone; the error shows in the
-panel. Commits are local: push them yourself if you keep a fork.
+## pp reworks
 
-Install it (set `ExecStart` to your checkout's `updater.py` first):
+A pp rework works out every score's pp again in some modes. Start one in **Admin panel → pp rework** (choose the
+modes and write why), or let the pp updater start it after an update.
+
+While it runs:
+
+- Its modes are paused: their ranks and in-game pp don't change, and the website's rankings show the numbers from
+  before.
+- New scores in those modes wait for their pp.
+- Every passed score is worked out again, a batch at a time. It carries on after a restart.
+- Every page on the website shows a banner with the modes, the reason and the progress.
+
+When it's done, everything switches over at once: new pp, each player's best per map, everyone's totals. Vanilla
+modes then wait for ppy's score processor to redo the website's copies, and the rankings go live again. Cancelling
+keeps the old pp.
+
+## Keeping the pp libraries up to date
+
+[`deploy/pp-updater`](https://github.com/somtum-fun/TomYum-OSS/tree/main/deploy/pp-updater) is a small service that
+runs on the machine itself (it drives Docker, so no container needs Docker's socket). Every 6 hours, or when staff
+press **Check now**, it compares the versions in use with the newest ones. **Admin panel → pp rework → pp libraries**
+shows both, and **Update** asks it to:
+
+- **Vanilla**: move ppy's score processor and TomYum's ppy packages to the newest version, check TomYum builds,
+  restart both, then start a rework of the vanilla modes.
+- **Relax and Autopilot**: update akatsuki-pp-rs, rebuild and restart the `pp-sidecar`, then start a rework of
+  Relax and Autopilot. This needs the `pp-sidecar` added as above.
+
+If a build fails, the versions are put back and the running containers are left alone. The error shows in the panel.
+It commits the new versions in your checkout but doesn't push them.
+
+To install it, set `ExecStart` in the service file to your checkout's `updater.py`, then:
 
 ```bash
 sudo cp deploy/pp-updater/tomyum-pp-updater.service /etc/systemd/system/
 sudo systemctl enable --now tomyum-pp-updater
-sudo python3 deploy/pp-updater/updater.py check      # a check by hand
+sudo python3 deploy/pp-updater/updater.py check     # one check by hand
 ```
 
-It finds the checkout from its own path; `TOMYUM_DIR`, `COMPOSE_DIR`, `RUN_AS` (the user that builds
-and commits; by default the checkout's owner) and `CHECK_HOURS` change that. The Relax/Autopilot
-update expects a `pp-sidecar` service, as added above.
+## From the command line
 
-## pp reworks
+`tools/RecalcPp` works out pp again for TomYum's stored best scores, outside a rework. It reads the same `TOMYUM_*`
+settings as the server, so point them at your database first:
 
-Started after an update, or by hand (**Admin → pp rework**: the modes and a reason). While one runs:
+```bash
+dotnet run --project tools/RecalcPp -- --dry-run   # work it out, save nothing
+dotnet run --project tools/RecalcPp                # save
+dotnet run --project tools/RecalcPp -- --mode 0    # osu! only
+```
 
-- its modes are paused: TomYum doesn't recompute their ranks or change their in-game pp, and the
-  website's ranking page shows a copy of the stats from before;
-- new scores in those modes wait for their pp: not a best, not in totals;
-- every passed score's new pp is worked out a batch at a time (it resumes after a restart, and scores
-  made meanwhile join in);
-- every page shows a banner (the modes, why, how far), and the admin panel shows the progress.
-
-Then it switches over at once: the new pp, each player's best per map, everyone's totals. Vanilla
-modes then wait for ppy's processor to redo the website's scores; then ranks and in-game pp follow and
-the rankings are live again. Cancelling keeps the old pp.
-
-For a one-off recalculation from the command line, see `tools/RecalcPp` on [updating](/guide/updating#pp-libraries).
+For a live server, prefer a rework from the admin panel: it pauses the rankings while it runs.

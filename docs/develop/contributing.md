@@ -22,7 +22,7 @@ dotnet test TomYum.sln
 ```
 
 CI runs the same build and the tests, with MySQL and Redis for the database tests. To run those
-locally, see [Try it locally](/guide/local-testing#running-tomyum-s-tests). Never point the tests at a
+locally, see [Try it locally](/develop/project-structure#testing). Never point the tests at a
 real server's database.
 
 - **One change per pull request**, with tests for what it changes. A bug fix comes with a test that
@@ -32,7 +32,7 @@ real server's database.
 - **New settings** get a default that works, an entry in `config/tomyum.yaml.example` or the env
   examples in `deploy/production`, and a line in the [configuration reference](/reference/configuration).
 - **No server's own names** (domains, emails, branding) in code or defaults: everything comes from
-  configuration. Server-specific behaviour belongs in a [plugin](/operations/plugins).
+  configuration. Server-specific behaviour belongs in a [plugin](/develop/plugins).
 - **Security problems:** don't open a public issue; contact the maintainers privately first.
 
 ## AI and LLM tools

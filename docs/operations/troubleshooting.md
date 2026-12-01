@@ -1,33 +1,50 @@
 # Troubleshooting
 
-Known pitfalls, each as the problem and the fix. Commands run from `deploy/production` unless they say
-otherwise (locally, from the osu-web or TomYum-OSS folder).
+Problems people have hit, and what fixed them. Commands run from `deploy/production` unless they say otherwise.
+
+The first place to look is almost always a log:
+
+```bash
+docker compose ps                          # what's running, what keeps restarting
+docker compose logs --tail 100 server      # TomYum
+docker compose logs --tail 100 php         # the website
+```
 
 ## Starting up
 
 ### TomYum exits with "osu-web group 'default' does not exist"
 
-The website's user groups aren't there yet. Run `tomyum:setup`, then start the server again:
+The website's user groups aren't there yet:
 
 ```bash
 docker compose run --rm artisan tomyum:setup
+docker compose up -d
 ```
+
+### TomYum exits with "The website's accounts need the website's Redis"
+
+TomYum is set to use the website's accounts (`Database:OsuWebName`) but has no Redis. Set
+`TOMYUM_REDIS__CONFIGURATION` (the production compose file does: check you haven't overridden it).
+
+### TomYum refuses to start: "Performance route backend ... is not a defined backend"
+
+A `Performance` route or fallback names a backend that isn't defined (a typo, or a missing `TYPE` or `URL`). See
+[pp and pp reworks](/features/pp-reworks#akatsuki-s-pp-for-relax-and-autopilot).
 
 ### `migrate` fails with "Unknown database 'osu_chat'"
 
-The website uses several databases (`osu`, `osu_chat`, `osu_store`, …). `mysql-init.sh` creates
-them on MySQL's **first** start, but older copies of it only created the `osuweb` account, so a
-`mysql-data` volume made with one only has `osu`. Create the missing ones, then migrate again:
+The website uses several databases. MySQL only creates them on its first start, and older setups created fewer. Make
+the missing ones, then migrate again:
 
 ```bash
 docker compose run --rm artisan db:create
 docker compose run --rm artisan migrate --force
 ```
 
-### The server, spectator or notification server won't start: a mount of `oauth-public.key` fails
+### A service won't start because mounting `oauth-public.key` fails
 
-They mount the website's Passport public key from its storage volume, which only exists once the keys
-are made:
+TomYum, the spectator server and the notification server read the website's login key, which only exists once it's
+made:
 
 ```bash
 docker compose run --rm artisan passport:keys
@@ -36,9 +53,7 @@ docker compose up -d
 
 ### The notification server restarts with "EACCES: permission denied, open '/app/oauth-public.key'"
 
-`passport:keys` can write the key readable only by the website's user, and the notification server
-runs as another one. The stack's `volumes-init` now fixes the mode on every `up`; on an older
-compose file, once:
+On an older compose file, the key can be readable only by the website's user. Once:
 
 ```bash
 docker compose exec -u 0 php chmod 644 /app/storage/oauth-public.key
@@ -47,116 +62,96 @@ docker compose restart notification-server
 
 ### Docker Compose complains about `subpath`
 
-The production compose file needs Docker Compose **2.26 or newer** (volume subpaths). Update Docker.
-
-### TomYum refuses to start: "Performance route backend … is not a defined backend"
-
-A `Performance` route or fallback names a backend that isn't under `Performance:Backends` (a typo,
-or a missing `TYPE`/`URL`). Fix the name; see [pp reworks](/features/pp-reworks#routing-relax-and-autopilot-to-the-sidecar).
-
-### Laravel won't read osu-web's `.env` (local)
-
-If `APP_KEY` ends in `=`, put it in quotes: `APP_KEY="base64:…="`.
-
-### "address already in use" on 8080, 3306 or 6379 (local)
-
-osu-web isn't on `NGINX_PORT=8180`, or TomYum-OSS's own `mysql` and `redis` are running next to
-osu-web's. Stop them:
-
-```bash
-docker compose -f deploy/docker/docker-compose.yml stop mysql redis
-```
-
-### "network osu-web_default not found" (local)
-
-osu-web isn't running, or its folder isn't called `osu-web`. Set `OSU_WEB_NETWORK=<folder>_default`.
-
-### A local server uses the wrong database or Redis host
-
-Running `scripts/dev-server.sh` or `dotnet run` on your machine also reads `config/.env` and
-`config/tomyum.yaml`, and both examples point at the Docker host names `mysql` and `redis`. Use
-`127.0.0.1` there, or leave the files out.
+You need Docker Compose 2.26 or newer and Docker Engine 27 or newer. Install Docker's own packages.
 
 ## Scores, search and the website
 
 ### New scores don't appear on profiles or leaderboards
 
-The `score-indexer` service stopped, usually after someone ran `php artisan cache:clear`:
+The score indexer stopped, usually after someone ran `artisan cache:clear`:
 
 ```bash
 docker compose up -d score-indexer
 ```
 
-::: danger Don't run `php artisan cache:clear`
-The website's cache is in the same Redis as the score indexer's settings, its sessions and TomYum's
-own state. Clearing it stops the score indexer. To pick up config or group changes, restart the
-website (`docker compose restart php`) instead.
+::: danger Don't run `artisan cache:clear`
+The website's cache shares Redis with the score indexer's settings, its sessions and TomYum's own state. To pick up
+changed settings, run `docker compose up -d` instead.
 :::
 
-### New maps or players don't show in listings and search
+### Leaderboards say "no such index [scores]"
 
-They're reachable by URL straight away, but listings and search read Elasticsearch. Re-index:
+The search alias wasn't set the first time. Once one score is in, run `./setup.sh` again: it points the alias.
+
+### New maps or players don't show in search
+
+They open by URL straight away, but listings and search read Elasticsearch. Rebuild it:
 
 ```bash
 docker compose run --rm artisan es:index-documents --no-interaction
 ```
 
-### A beatmap page errors or shows no genre
+### A beatmap page errors, or shows no genre
 
-Genres and languages come from `tomyum:setup`. Run it (it's safe to run again).
+Genres and languages come from `tomyum:setup`. Run it again (it's safe).
 
-### Medals show, but no "unlocked the … medal" activity entry
+### Medals show up, but no "unlocked the ... medal" entry in activity
 
-InterOp isn't working. The server's log says `InterOp not configured`, or shows `403 invalid_signature`
-when the secrets differ. In production both sides take `SHARED_INTEROP_SECRET` from `.env`; locally,
-`TOMYUM_OSUWEB__INTEROPSECRET` must equal osu-web's `SHARED_INTEROP_SECRET`. The InterOp URL must
-reach the website without a proxy rewriting the host or port.
+TomYum can't reach the website's internal API. The server log says `InterOp not configured`, or shows
+`403 invalid_signature` when the shared secrets differ. In production both take `SHARED_INTEROP_SECRET` from `.env`.
 
 ### Website links are `http://`, or notifications don't connect
 
-The website doesn't trust the proxies in front of it. Keep `TRUSTED_PROXIES=PRIVATE_SUBNETS` in
-`osu-web.env` (not `*`, which is ignored).
+The website doesn't trust the proxies in front of it. Keep `TRUSTED_PROXIES=PRIVATE_SUBNETS` in `osu-web.env` (`*`
+doesn't work there).
 
 ### Nobody can sign in to the website from a new device
 
-The website emails a code, and without a mail server it never arrives. Set the `MAIL_*` settings, or
-keep `USER_BYPASS_VERIFICATION=true` in `osu-web.env`.
+The website emails a code, and without a mail server it never arrives. Set the `MAIL_*` settings, or keep
+`USER_BYPASS_VERIFICATION=true` in `osu-web.env`.
 
-### Relax/Autopilot pp looks like vanilla pp
+### Relax and Autopilot pp looks like vanilla pp
 
-Every mode uses ppy's calculator until you route Relax and Autopilot to the `pp-sidecar`. See
-[pp reworks](/features/pp-reworks#routing-relax-and-autopilot-to-the-sidecar), then run a pp rework for
-those modes.
+That's the default: every mode uses ppy's calculator until you route Relax and Autopilot to the `pp-sidecar`. See
+[pp and pp reworks](/features/pp-reworks).
 
-## Clients
+### Custom ruleset plays get no pp
 
-### osu! says it can't connect (local)
+The website can't reach the Pla-ra service. `docker compose ps plara`; on an older setup, run `./deploy.sh` to add it.
+See [custom rulesets](/features/custom-rulesets).
 
-Check `https://c.localtest.me` loads in a browser without a certificate warning. If not, run
-`caddy trust` as administrator and restart osu!.
+## Game clients
+
+### osu!stable says it can't connect
+
+- `./setup.sh check`: every hostname should answer.
+- Each hostname must be on the tunnel ([Your domain and Cloudflare](/guide/domain-setup)).
+- On your computer with `localtest.me`: open `https://c.localtest.me` in a browser. A certificate warning means
+  `caddy trust` didn't run.
+
+### osu!lazer says "Incorrect sign in"
+
+The add-on ruleset isn't loaded, so lazer is asking osu.ppy.sh. See [osu!lazer](/clients/lazer#connecting).
 
 ### Old builds can't connect, or hang
 
-- Cloudflare is redirecting them to HTTPS: turn off "Always Use HTTPS", or exempt the game's hosts.
-- "No such host is known" at startup: set `HookTcpConnections=False` in `Titanic!.cfg`, or add a DNS
-  record for `server.<domain>`.
-- .NET refuses to load `osu!.exe` ("loadFromRemoteSources"): unblock the folder with `Unblock-File`.
-- Every download ends up in `Songs\Failed`: start the game with `Titanic.fallback.exe`, not
-  `Titanic.exe`.
-- Refused logins: device verification is on. Leave `TOMYUM_CLIENTVERIFICATION__ENABLED` off for
-  original old builds.
+- Cloudflare redirects them to HTTPS: turn off **Always Use HTTPS**, or exempt the game's hosts.
+- "No such host is known" at startup: `HookTcpConnections=False` in `Titanic!.cfg`.
+- .NET won't load `osu!.exe` ("loadFromRemoteSources"): unblock the folder with `Unblock-File`.
+- Every download ends up in `Songs\Failed`: start with `Titanic.fallback.exe`, not `Titanic.exe`.
+- Their logins are refused: device verification is on. Leave it off for original old builds.
 
 See [old clients](/clients/old-clients).
 
 ### Beatmap set uploads fail near 100 MB
 
-Cloudflare refuses request bodies over 100 MB, whatever Caddy allows. Keep `.osz` files under that.
+Cloudflare's Free plan refuses uploads over 100 MB. Keep `.osz` files under that.
 
 ## Running it
 
 ### The disk fills up
 
-Docker's build cache grows with every deploy. `deploy.sh` trims it to 20 GB; between deploys:
+Docker's build cache grows with every update. `deploy.sh` trims it; between updates:
 
 ```bash
 docker builder prune -af --max-used-space 20GB
@@ -164,17 +159,35 @@ docker builder prune -af --max-used-space 20GB
 
 ### `backup.sh` can't find the volumes
 
-It expects the compose project to be called `tomyum` (`tomyum_server-data`, …), which
-`docker-compose.yml` sets. A `COMPOSE_PROJECT_NAME` in `.env` overrides it. Changing the name on a
-running server makes Compose create new, empty volumes, so check `docker volume ls` first.
+It expects the compose project to be called `tomyum`, which `docker-compose.yml` sets. A `COMPOSE_PROJECT_NAME` in
+`.env` overrides that. Changing the name on a running server makes Compose create new, empty volumes, so check
+`docker volume ls` before you do.
 
 ### Watchdog alerts don't arrive
 
-Run `./watchdog.sh --test`. The bot needs a token (`WATCHDOG_DISCORD_TOKEN` in `.env`), the admin
-must share a server with it and allow DMs, and `WATCHDOG_DISCORD_USER` must be **your** Discord id.
-See [monitoring](/operations/monitoring).
+`./watchdog.sh --test`. It needs `WATCHDOG_DISCORD_TOKEN` and `WATCHDOG_DISCORD_USER` (your id) in `.env`, and you
+must share a Discord server with the bot and allow DMs. See [monitoring](/operations/monitoring).
 
 ### The changelog step imports the wrong repositories
 
-`changelog.sh` (run by `deploy.sh`) is set up for somtum.fun's repositories and authors. Edit it, or
-stop calling it. See [updating](/guide/updating).
+`changelog.sh` is set up for somtum.fun. Edit it, or take it out of your copy of `deploy.sh`.
+
+## Running TomYum on your computer
+
+### `scripts/dev-server.sh`: "Permission denied"
+
+An older checkout: `git pull`, or run it as `bash scripts/dev-server.sh`.
+
+### It uses the wrong database or Redis host
+
+`config/.env` and `config/tomyum.yaml`, if you made them, are read too. Their examples use the Docker host names
+`mysql` and `redis`. Use `127.0.0.1` there for a server running outside Docker, or remove the files.
+
+### "address already in use" on 3306, 6379, 5000 or 6667
+
+Another program has the port. See [Try it on your computer](/guide/local-testing#if-it-doesn-t-start).
+
+## Still stuck?
+
+Ask in **#bug-problem** on the [somtum.fun Discord](https://discord.gg/U6Ztb3mRyz) (tomyum-bancho category). Say what you
+did, what happened, and paste the log lines around the error.

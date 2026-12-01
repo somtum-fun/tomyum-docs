@@ -1,50 +1,42 @@
-# Achievements
+# Medals
 
-TomYum awards osu!'s **medals** for stable plays, under osu!'s own medal ids and rules. They're the
-same medals the website shows and ppy's score processor awards for lazer plays. When a stable play
-earns one, the client pops it up, and it's recorded on the account and the website.
+TomYum awards osu!'s medals under **osu!'s own ids and rules**, so they're the same medals the website shows and ppy's
+score processor gives for osu!lazer plays. When an osu!stable play earns one, the game pops it up, and it shows on the
+player's profile.
 
-## Which medals, and who awards them
+Your community can also make medals of its own: see [Custom medals](/features/custom-medals).
 
-| Medals | Stable plays | lazer plays |
+## Who awards what
+
+| Medals | osu!stable plays | osu!lazer plays |
 |---|---|---|
-| Skill (pass / full combo, per ruleset and star tier), mod introduction | TomYum | ppy's score processor |
-| Combo (500 / 750 / 1000 / 2000) | TomYum | (stable only, as on osu!) |
+| Skill (pass and full combo, per ruleset and star rating), mod introduction | TomYum | ppy's score processor |
+| Combo (500, 750, 1000, 2000) | TomYum | none (stable only, as on osu!) |
 | Beatmap packs, challenge packs, spotlights, Project Loved | TomYum | TomYum |
-| Statistics, rank milestones, daily challenge | the processor | the processor |
+| Statistics, rank milestones, daily challenge | ppy's score processor | ppy's score processor |
 
-The rules are osu!'s:
+## The rules
 
-- **Skill medals** judge the map's star rating in the ruleset played, with the play's mods. Only
-  ranked or approved maps; no difficulty reduction (EZ, NF, HT, SO), automation (RX, AP) or unranked
-  mods; in mania no key or co-op mods. osu! has 9★ and 10★ tiers too.
-- **Combo medals**: every milestone the play reached.
-- **Mod introduction**: the play used exactly that mod (Nightcore and Perfect include the mod they
-  build on).
-- **Pack medals**: every set of the pack passed. A pack only counts once the server has **all** of
-  osu!'s pack, since a set the server doesn't have can't be passed.
+They're osu!'s, as ppy's score processor applies them:
 
-No medals for Relax or Autopilot plays, failed plays, maps without a leaderboard, or restricted
-players.
+- **Skill medals** look at the map's star rating in the ruleset played, with the play's mods. A catch convert of a 6★
+  osu! map counts at its catch rating, and DT raises it. Only ranked and approved maps count, and no
+  difficulty-reducing mods (EZ, NF, HT, SO), Relax, Autopilot or unranked mods.
+- **Combo medals**: every milestone the play reached. A 2100 combo gives all four.
+- **Mod introduction**: the play used exactly that mod. Nightcore and Perfect include the mod they build on.
+- **Pack medals**: every set of the pack passed. A pack only counts once your server has all of it, since nobody
+  can pass a set the server doesn't have.
 
-## The website's catalog
+No medals for Relax or Autopilot plays, failed plays, maps without a leaderboard, or restricted players.
 
-At startup TomYum writes osu!'s full medal list into the website (`osu_achievements`), read from
-osu.ppy.sh. Offline, it writes its own medals instead and tries again at the next start. Local
-beatmap packs are numbered from 20000, so ppy's processor never mistakes one for an osu! pack.
+## The website's list
 
-Unlocks go to the website through InterOp, which adds the "unlocked the … medal" activity entry and
-notification ([the website](/guide/osu-web#interop)).
+At startup TomYum writes osu!'s full medal list into the website, read from osu.ppy.sh. If osu.ppy.sh can't be
+reached, it writes its own list for now and tries again at the next start. The log says which.
+
+Your own beatmap packs are numbered from 20000, so ppy's processor never takes one for an osu! pack.
 
 ## Medal icons
 
-`assets.<domain>/medals/client/{file}.png` serves the icons: fetched from ppy's CDN on first use and
-cached under `data/assets/medals/client/` (`TOMYUM_ASSETS__CACHEPATH`, default `data/assets`). Both
-the stable client and the website load them from there (`USER_ACHIEVEMENT_ICON_PREFIX`, set by the
-production compose file).
-
-## Storage
-
-TomYum's own unlocks are in its `user_achievements` table; the website's in `osu_user_achievements`.
-
-Custom medals aren't in TomYum-OSS yet (somtum.fun's TomYum has them).
+The game and the website load medal icons from `assets.example.com/medals/client/<name>.png`. TomYum fetches each
+one from ppy's servers the first time and keeps it (in `data/assets`, `Assets:CachePath`).

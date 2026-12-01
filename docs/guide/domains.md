@@ -1,77 +1,72 @@
-# Domains, DNS and Caddy
+# Hostnames and Caddy
 
-The osu! clients split their traffic across many subdomains of one domain, and TomYum routes by
-subdomain. With the domain `example.com`, players start stable with `-devserver example.com` and the
-website is `osu.example.com`.
+osu!'s clients spread their traffic over many subdomains, and TomYum follows the same layout. With the domain
+`example.com`, players start osu!stable with `-devserver example.com`, and the website is `osu.example.com`.
 
-## The subdomains
+The stack's Caddy ([`deploy/production/Caddyfile`](https://github.com/somtum-fun/TomYum-OSS/blob/main/deploy/production/Caddyfile))
+decides where each request goes. You don't need to edit it: it builds every hostname from `DOMAIN` in `.env`.
 
-The production [Caddyfile](https://github.com/somtum-fun/TomYum-OSS/blob/main/deploy/production/Caddyfile)
-answers these. Each needs a DNS record and, behind the Cloudflare Tunnel, a public hostname with the
-service `http://caddy:80`.
+## The hostnames
 
-| Host | Goes to | What for |
+Each of these needs a DNS record and, with the Cloudflare Tunnel, a public hostname pointing at `http://caddy:80`.
+`setup.sh` makes them for you when you give it an API token.
+
+| Hostname | Goes to | Used for |
 |---|---|---|
-| `osu.` | osu-web, and TomYum for the game's paths | The website and `/api/v2`; stable's `/web/*`, `/d/*`, in-game sign-up, screenshots, beatmap submission |
-| `c.`, `ce.`, `c4.`, `cho.` | TomYum | Bancho (stable's login and polling) |
-| `c1.` – `c6.` | TomYum | osu!'s other bancho hosts, used by some builds |
-| `a.` | osu-web's uploads | Avatars (`a.example.com/<user id>`) |
+| `osu.` | the website, and TomYum for the game's paths | The website and `/api/v2` (osu!lazer logs in here); osu!stable's `/web/*`, downloads, sign-up, screenshots and beatmap submission |
+| `c.`, `ce.`, `c4.`, `cho.` | TomYum | Bancho: osu!stable logging in and staying online |
+| `c1.` to `c6.` | TomYum | osu!'s other bancho hosts, which some builds use |
+| `a.` | the website's uploads | Avatars (`a.example.com/<user id>`) |
 | `b.` | TomYum | Beatmap thumbnails and audio previews |
-| `assets.` | TomYum | Medal icons and profile badges (cached from ppy's CDN, plus your own) |
-| `s.` | TomYum | Old builds' static host (medal images, thumbnails, avatars) |
-| `spectator.` | the spectator server | lazer's multiplayer, spectating and presence |
-| `api.` | TomYum | bancho.py's v1 API, when a plugin provides it |
+| `assets.` | TomYum | Medal icons, profile badges, menu banners |
+| `s.` | TomYum | Old builds' static files (medal images, thumbnails, avatars) |
+| `spectator.` | the spectator server | osu!lazer's multiplayer, spectating and online list |
+| `api.` | TomYum | bancho.py's v1 API, when a plugin serves it |
 
-Optional, and **not** through the tunnel (raw TCP, so DNS only, not proxied):
+These two are optional and can't go through the tunnel, because they're raw TCP. Give them a **DNS only** record
+(grey cloud) pointing at a machine with the port open:
 
-| Host | Port | What for |
+| Hostname | Port | Used for |
 |---|---|---|
 | `irc.` | 6667 | [IRC](/features/irc) |
-| `server.` | 13380-13384 | TCP bancho for builds up to b20130802.1 ([old clients](/clients/old-clients), [gateway](/operations/gateway)) |
+| `server.` | 13380 to 13384 | Bancho over TCP for builds up to mid-2013 ([old clients](/clients/old-clients), [gateway](/operations/gateway)) |
 
-You can add more subdomains of your own (a status page, a BN tool); the tracked Caddyfile doesn't
-answer them.
+## How `osu.` is shared
 
-## How `osu.` is split
+The website and TomYum both answer on `osu.`. Caddy sends the game's paths to TomYum and everything else to the
+website:
 
 | Request | Goes to |
 |---|---|
-| `/web/*`, `/d/*`, `/beatmap-submission/*`, `/ss/*`, `/difficulty-rating`, `/release/*`, `/rating/*`, `/bpy-api/*` | TomYum |
-| `POST /users` from the game (`User-Agent: osu!`, not asking for JSON) | TomYum: stable's in-game registration; lazer's sign-up form is passed on to osu-web unchanged (with the player's address) |
-| `/signalr/*` | the spectator server (lazer's hubs when it derives them from the API URL) |
-| `/uploads/default/beatmaps/<8+ digit id>/…` | TomYum (custom sets' covers and preview) |
-| other `/uploads/default/beatmaps/<id>/covers/…` | redirected to `assets.ppy.sh` |
-| `/_lio/*` | refused (404): the website's InterOp API is for the compose network only |
-| everything else | osu-web |
+| `/web/*`, `/d/*`, `/beatmap-submission/*`, `/ss/*`, `/difficulty-rating`, `/release/*`, `/rating/*` | TomYum |
+| `POST /users` from osu!stable | TomYum (in-game sign-up). osu!lazer's sign-up goes to the website. |
+| `/signalr/*` | the spectator server |
+| `/uploads/default/beatmaps/<id>/...` for [custom sets](/features/custom-beatmaps) (ids from 10,000,000) | TomYum |
+| `/_lio/*` | refused. That's the website's internal API, for the services inside Docker only. |
+| everything else | the website |
 
-Request bodies on `osu.` may be up to 110 MB, for beatmap set uploads (Cloudflare's own limit is
-100 MB). On the game hosts the limit is 20 MB.
+Uploads on `osu.` may be up to 110 MB (Cloudflare's own limit is 100 MB). The game hosts take up to 20 MB.
 
-## Cloudflare settings
+## Players' real addresses
 
-- **Real addresses.** Caddy trusts the tunnel and reads the player's address from `Cf-Connecting-Ip`,
-  and TomYum takes the country from `CF-IPCountry` (with a local database as a fallback).
-- **Old clients need plain HTTP.** Builds before late 2015 talk plain HTTP and don't follow
-  redirects. The Caddyfile serves the game's hosts on `http://`; Cloudflare must not redirect them
-  either: turn off "Always Use HTTPS", or add a rule exempting the game's hosts.
-- **TCP can't go through the tunnel.** IRC and TCP bancho need their own DNS-only records, an open
-  port, or [TomYum.Gateway](/operations/gateway) on another machine.
+Caddy trusts only private network addresses (the tunnel and the other containers), and takes the player's
+address from `Cf-Connecting-Ip`. TomYum, in turn, only believes `X-Real-IP` and `CF-IPCountry` when they come from
+a loopback or private address. So a player can't fake their address or country by sending those headers
+themselves, as long as nothing outside Cloudflare can reach the stack.
 
-## Without Cloudflare
+## Plain HTTP for old clients
 
-The tracked compose file assumes the tunnel: its Caddy has automatic HTTPS off and isn't published on
-the host. To run without the tunnel you need something in front that ends HTTPS for all the hosts
-above and passes the requests to the stack's Caddy, for example by publishing the `caddy` service's
-port 80 to `127.0.0.1` in a `docker-compose.override.yml` and putting a TLS-terminating proxy on the
-host. Keep the `http://` hosts reachable without a redirect if you want old clients.
+Builds from before late 2015 talk plain HTTP and don't follow redirects. The Caddyfile answers the game's hosts on
+`http://` too, and only sends browsers on `osu.` to HTTPS. Cloudflare must not redirect them either: leave
+**Always Use HTTPS** off, or add a rule that exempts the game's hosts. See [old clients](/clients/old-clients).
 
-[`deploy/caddy/Caddyfile`](https://github.com/somtum-fun/TomYum-OSS/blob/main/deploy/caddy/Caddyfile)
-is an older, simpler edge example (TomYum and osu-web on `localhost`, Caddy getting its own
-certificates). It doesn't cover lazer or old clients; use the production Caddyfile as the reference
-for routes.
+## Hostnames of your own
 
-## Locally
+Anything else you run (a status page, your own tools) gets its own hostname: a public hostname on the tunnel and a
+site block in a Caddyfile of your own. The stack's Caddyfile only answers the hostnames above.
+
+## On your computer
 
 [`deploy/caddy/Caddyfile.local`](https://github.com/somtum-fun/TomYum-OSS/blob/main/deploy/caddy/Caddyfile.local)
-serves the same hosts for `localtest.me` with Caddy's own certificate authority. See
-[Try it locally](/guide/local-testing).
+serves the same hostnames on `localtest.me` with Caddy's own local certificates. See
+[Try it on your computer](/guide/local-testing).

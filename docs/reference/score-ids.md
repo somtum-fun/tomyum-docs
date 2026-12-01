@@ -39,6 +39,6 @@ there too. API v2 doesn't take the bancho.py form.
 | Relax play with TomYum id `62184` | Website / API v2 | bancho.py v1 API |
 |---|---|---|
 | `62184` | vanilla score 62184 | vanilla score 62184 |
-| `rx/62184` | the Relax play | — |
+| `rx/62184` | the Relax play | not accepted |
 | `10000062184` | not found | the Relax play |
 | `1000000062184` | the Relax play | the Relax play |

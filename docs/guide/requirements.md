@@ -1,49 +1,42 @@
-# Requirements
+# What you need
 
-## For a production server
+## For a public server
 
-| What | Why |
+| What | Notes |
 |---|---|
-| A Linux machine (VM or dedicated) | Everything runs in Docker. somtum.fun ran on a 4 vCPU / 8 GB VM, where TomYum itself used about 280 MB and under 3% CPU; MySQL and Elasticsearch need more than bancho does. |
-| Docker with **Docker Compose 2.26 or newer** | The production compose file mounts single files out of volumes (volume subpaths), which needs 2.26+. |
-| Disk space | Images are rebuilt on every deploy. `deploy.sh` keeps Docker's build cache to 20 GB; budget for that plus the databases, replays and uploads. |
-| A domain | The game uses many subdomains of it (`c.`, `osu.`, `a.`, …). See [Domains, DNS and Caddy](/guide/domains). |
-| A Cloudflare account (as shipped) | The production stack is published through a Cloudflare Tunnel, so the machine needs no open web ports. |
-| Git checkouts | TomYum-OSS, your osu-web fork and the spectator server, side by side (see [production](/guide/production)). |
+| **A Linux machine** | A VM or a dedicated server. 4 vCPUs and 8 GB of memory hold a few hundred daily players. `setup.sh` warns below 6 GB of memory: the website's build and Elasticsearch need it. |
+| **About 40 GB of free disk** | The images and databases take about 25 GB to start with. Replays, screenshots and the database grow from there. `deploy.sh` keeps Docker's build cache to 20 GB. |
+| **Docker Engine 27 or newer** | Install Docker's own packages ([docs.docker.com/engine/install](https://docs.docker.com/engine/install/)). Older engines can't mount the website's key file into the other services. |
+| **Docker Compose 2.26 or newer** | The `docker-compose-plugin` package (`docker compose version` to check). |
+| **git and openssl** | `setup.sh` clones the website and makes passwords with them. |
+| **A domain** | The game uses many subdomains of it: `osu.`, `c.`, `a.` and more. See [Hostnames and Caddy](/guide/domains). |
+| **A Cloudflare account** | The free plan is enough. The server is reached through a Cloudflare Tunnel, so your machine needs no open web ports. See [Your domain and Cloudflare](/guide/domain-setup). |
 
-The compose file brings its own MySQL 8.4, Redis 7 and Elasticsearch 7.17 (given a 1 GB heap), so
-you don't install those yourself.
+You don't install MySQL, Redis or Elasticsearch yourself: they come with the compose file (MySQL 8.4,
+Redis 7, Elasticsearch 7.17).
 
-### Optional
+### Nice to have
 
-- An **osu! API v1 key** (`OSU_API_KEY`): object counts, genre and language on beatmap pages, bulk
-  imports by date. Without one, TomYum uses a keyless mirror.
-- An **osu! API v2 OAuth app** (`OSU_CLIENT_ID`, `OSU_CLIENT_SECRET`): beatmap descriptions and
-  nominators on the website.
-- A **mail server** (SMTP) for the website: password resets, login codes, [tickets](/features/tickets).
-- A **Discord bot token** for the [watchdog](/operations/monitoring)'s alerts.
+- An **osu! API v1 key** ([osu.ppy.sh/home/account/edit#legacy-api](https://osu.ppy.sh/home/account/edit#legacy-api)).
+  Beatmap lookups work without one, through mirrors, but some details (object counts, genre, language) come
+  from osu!'s API.
+- An **osu! API v2 OAuth application** ([osu.ppy.sh/home/account/edit#oauth](https://osu.ppy.sh/home/account/edit#oauth)):
+  beatmap descriptions and nominators on your website.
+- A **mail server** (SMTP) for the website: sign-up checks, password resets, [support tickets](/features/tickets).
+- A **Discord bot token**, if you want the [watchdog](/operations/monitoring) to send you alerts.
 
-## For trying it locally
+## For trying it on your computer
 
-[Try it locally](/guide/local-testing) runs the whole stack on one PC:
+[Try it on your computer](/guide/local-testing) runs TomYum alone. It needs:
 
-- Docker Desktop (with WSL 2 on Windows), given at least **6 GB RAM** (Elasticsearch alone wants 1 GB).
-- [Caddy](https://caddyserver.com/download) for HTTPS on your machine.
-- Git.
-- Optional: the **.NET 10 SDK**, to build TomYum yourself or run its tests.
+- the **.NET 10 SDK** ([dot.net](https://dot.net)),
+- **Docker** (Docker Desktop on Windows and macOS) for MySQL and Redis,
+- **git**.
 
-## For working on TomYum itself
+If you want the whole stack (website included) on your computer, run the production setup with
+`./setup.sh --local`. Give Docker at least 6 GB of memory for that.
 
-- .NET SDK 10.0 (pinned in `global.json`).
-- MySQL (8.4 in the compose files) and Redis.
+## For working on TomYum's code
 
-```bash
-git clone https://github.com/somtum-fun/TomYum-OSS.git
-cd TomYum-OSS
-dotnet restore TomYum.sln
-dotnet build TomYum.sln     # warnings are errors
-dotnet test TomYum.sln
-```
-
-The database tests are skipped unless `TOMYUM_TEST_MYSQL` (and `TOMYUM_TEST_REDIS`) point at a
-throwaway MySQL and Redis; [Try it locally](/guide/local-testing#running-tomyum-s-tests) shows how.
+The .NET 10 SDK (the exact version is pinned in `global.json`), plus MySQL and Redis for the integration
+tests. [Building and testing](/develop/project-structure) has the details.

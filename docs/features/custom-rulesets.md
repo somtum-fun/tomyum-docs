@@ -1,66 +1,52 @@
 # Custom rulesets
 
-Custom osu!lazer rulesets from [rulesets.info](https://rulesets.info) (sentakki, tau, Rush!, ...) can have
-their own leaderboards and rankings, ranked by **pp** from [Pla-ra](https://github.com/somtum-fun/plara) by default,
-or by **ranked score** per ruleset. Staff choose which ones count.
+Custom osu!lazer rulesets from [rulesets.info](https://rulesets.info) (sentakki, tau, Rush!, soyokaze and others)
+can have their own leaderboards, rankings and profile stats on your server. Your staff choose which ones count.
 
-## How it works
+## Turning one on
 
-1. **Staff turn a ruleset on** in the website's admin panel, **Custom rulesets** (admins). The page lists
-   rulesets.info's rulesets. Turning one on **pins** its release as it is now: a GitHub "latest" link is
-   resolved to the release it points at, and the DLL's address, SHA-256 and size are kept
-   (`tomyum_custom_rulesets`). Each gets the ruleset id its scores are stored with: 10 and up (sentakki,
-   tau, Rush!, hishigata and soyokaze keep the ids 10-14 other servers use).
-2. **Players install it** from the client's settings (TumThai: **Settings > General > Custom rulesets**),
-   which downloads exactly the pinned file, or put the DLL in the client's `rulesets` folder themselves.
-   `GET /api/v2/tomyum/rulesets` (signed in) lists the rulesets turned on, with their files.
-3. **A play submits only on the pinned file.** The client sends the ruleset's id and its DLL's SHA-256 with the
-   score token (`ruleset_hash`); anything else is refused with "update it in Settings". Plays are on osu!
-   maps (custom rulesets convert them). The score is the website's own (`scores.ruleset_id` 10 and up): its
-   mods are kept as the client sent them, a play with an automation mod (Autoplay, Cinema, Relax,
-   Autopilot) isn't ranked, and the usual play-length check applies.
-4. **Leaderboards**: `GET /beatmaps/{id}/scores?mode=<slug>` gives each player's best by score (global,
-   country, friends, team), as osu!'s boards do, with each play's pp shown; for lazer and for the beatmap page,
-   which has an **Other rulesets…** dropdown on osu! maps.
-5. **Rankings**: `/rankings/rulesets/{slug}` ranks players by pp, with ranked score (their best on each ranked
-   map, added up) as the other sort, worldwide or in one country. The rankings' mode selector has a **…** menu
-   for them.
+1. In the website's **Admin panel → Custom rulesets** (administrators), find the ruleset and turn it on.
+2. Turning it on **pins** the release as it is now: TomYum keeps the DLL's address and its SHA-256, and gives the
+   ruleset an id from 10 up. (sentakki, tau, Rush!, hishigata and soyokaze keep ids 10 to 14, the ones other
+   servers use.)
+3. When the ruleset's author releases a new version, **Pin again** moves to it. Turning a ruleset off stops new
+   plays from submitting; its scores stay.
 
-6. **Profiles**: the profile's ruleset bar has a **…** menu for them; each shows the player's rank, ranked
-   score and plays in that ruleset, with Vanilla / Relax / Autopilot boards.
-7. **Mods**: `GET /_admin/custom-rulesets/mods?url={the pinned DLL}&sha256={its hash}` lists the mods a player
-   can pick in the ruleset (`[{acronym, name, type}]`), for the boards' mod filters and whether the ruleset has
-   Relax/Autopilot boards. TomYum loads the pinned DLL on its own (osu!'s libraries are the server's) and keeps
-   the answer by its hash.
+## For players
 
-## In the API
+Players put the pinned DLL in their osu!lazer's `rulesets` folder. A play only submits from exactly the pinned
+file: with any other version, the game is told to update it.
 
-The website's osu! API (v2) takes a ruleset's slug where it takes a ruleset name: `GET /users/{user}/{slug}` and
-`/me/{slug}` (that ruleset's statistics, plus `custom_ruleset`), `GET /users/{user}/scores/{type}?mode={slug}`,
-`GET /beatmaps/{id}/scores?mode={slug}` and `GET /rankings/{slug}/score`, each with `variant` (`vanilla`,
-`relax`, `autopilot`). A custom ruleset's score has `ruleset_id` 10 and up and `custom_ruleset`
-(`{id, slug, name}`); in the old score format its `mode` stays `osu`. The website's `/docs` page (section
-Ruleset, Custom rulesets) has the details.
+Plays are on osu! maps, which the ruleset converts. Each player's best counts on the map's leaderboard, by score,
+as on osu!. The website has:
 
-When the author releases a new version, **Pin again** moves to it and players update from the client's
-settings. Turning a ruleset off stops new plays submitting; its scores stay.
+- an **Other rulesets…** menu on beatmap pages, for their leaderboards,
+- rankings at `/rankings/rulesets/<slug>`, by pp or by ranked score,
+- a **…** menu on profiles, with the player's rank and plays in that ruleset.
+
+Plays with Autoplay, Cinema, Relax or Autopilot aren't ranked.
+
+## pp: Pla-ra
+
+Custom rulesets are ranked by **pp** from [Pla-ra](https://github.com/somtum-fun/plara), one calculator for every
+custom ruleset. It uses the ruleset's own difficulty and performance code where it's a real one, and a shared
+timing model where it isn't. Staff can rank a ruleset by **ranked score** instead (**Custom rulesets → ranked by**):
+its plays then show no pp. Pla-ra keeps working pp out in the background, so switching back is instant.
+
+A mod Pla-ra doesn't know gives no pp (the play still counts on score boards), so a new mod in a re-pinned ruleset
+can't be farmed before someone has looked at it.
+
+The `plara` service runs in the production stack. On a server set up before TomYum-OSS f5accb00 (December 2026),
+`./deploy.sh` adds it. Then work out pp for plays made before it was there:
+
+```bash
+docker compose run --rm artisan tomyum:plara-recalculate --missing
+```
+
+Pla-ra runs the rulesets' own code, so it's a separate service from TomYum. How its formula works:
+[docs/plara.md](https://github.com/somtum-fun/TomYum-OSS/blob/main/docs/plara.md).
 
 ## For plugins
 
-`IRulesetRegistry` lists the rulesets turned on and names any ruleset. `ScoreProcessedEvent` comes for their
-scores too, with `RulesetId` 10 and up. ppy's score processor leaves them alone ("Unsupported ruleset"), and
-TomYum's own first places and rank #1 announcements stay with osu!'s four rulesets.
-
-## pp (Pla-ra)
-
-Pla-ra works out stars and pp for every custom ruleset: with the ruleset's own difficulty and performance calculators
-where it has working ones, and a shared model where it doesn't, the same on the server (the `plara` sidecar) and in the
-game. Staff can rank a ruleset by **ranked score** instead (admin panel → **Custom rulesets** → "ranked by"): its plays
-then show no pp and it has no Performance or Top Plays tab. Pla-ra keeps working out the pp, so switching back is
-instant. `php artisan tomyum:plara-recalculate` works the pp out again. Details:
-[docs/plara.md](https://github.com/somtum-fun/TomYum-OSS/blob/main/docs/plara.md).
-
-## Not (yet) supported
-
-osu!(stable) can't play them (its mode is one byte, 0-3), and there's no multiplayer, spectating or replays
-for them.
+`IRulesetRegistry` lists the rulesets turned on and gives any ruleset's name. `ScoreProcessedEvent` arrives for
+their plays too, with `RulesetId` 10 and up. See the [plugin reference](/develop/plugin-reference).
