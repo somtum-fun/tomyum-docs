@@ -39,7 +39,7 @@ website:
 | Request | Goes to |
 |---|---|
 | `/web/*`, `/d/*`, `/beatmap-submission/*`, `/ss/*`, `/difficulty-rating`, `/release/*`, `/rating/*` | TomYum |
-| `POST /users` from osu!stable | TomYum (in-game sign-up). osu!lazer's sign-up goes to the website. |
+| `POST /users` from the game | TomYum (in-game sign-up, any client). TomYum handles osu!stable's itself and passes osu!lazer's on to the website. |
 | `/signalr/*` | the spectator server |
 | `/uploads/default/beatmaps/<id>/...` for [custom sets](/features/custom-beatmaps) (ids from 10,000,000) | TomYum |
 | `/_lio/*` | refused. That's the website's internal API, for the services inside Docker only. |

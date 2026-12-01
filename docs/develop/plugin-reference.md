@@ -25,9 +25,9 @@ Register everything in `InitializeAsync`, and dispose of all of it in `ShutdownA
 | `Logger` | `Info`, `Warn`, `Error(message, exception)`, tagged with your plugin's id. |
 | `Commands` | `Register(name, description, handler)` adds a `!` command; the handler returns the reply (or `null`). Another overload takes `CommandOptions`: `RequiredGroups` (website groups that may use it; owners and developers always can), `Usage` and `Hidden` for `!help`. |
 | `Events` | `Subscribe<TEvent>(handler)`. See the events below. |
-| `Http` | `Map(method, pattern, handler, requireAuth, subdomain)` serves a route. With no `subdomain`, the route answers on every host, so check the `Host` header yourself if it should only answer on one. Paths under `/_admin` and `/_gateway` are TomYum's. |
+| `Http` | `Map(method, pattern, handler, requireAuth, subdomain)` serves a route. With no `subdomain`, the route answers on every host, so check the `Host` header yourself if it should only answer on one. Paths under `/_admin` and `/_gateway` are TomYum's. The handler's request has `AuthenticatedUserId` when the caller is logged in: an osu!stable session, or an osu!lazer player's login (`Authorization: Bearer`, checked by TomYum). With `requireAuth`, other callers are refused. |
 | `GetHostService<T>()` | A view of the server (below), or `null` when the server doesn't have what it needs. |
-| `PublishHostService<T>(service)` | Offers a service of yours to other plugins (they get it with `GetHostService<T>()`). |
+| `PublishHostService<T>(service)` | Offers a service of yours to other plugins (they get it with `GetHostService<T>()`). It can't replace TomYum's own (the host services below that every plugin gets). |
 | `State` | A key/value store with expiry (`GetAsync`, `SetAsync(key, value, ttl)`, `RemoveAsync`), separate for each plugin. Redis when the server has it, memory otherwise. |
 | `Scheduler` | `Every(interval, handler)` runs recurring work, at least a second apart and never overlapping itself. A handler that throws is logged and runs again next time. |
 | `Data` | A raw database connection (`OpenConnectionAsync`), for **trusted** plugins only. `null` otherwise. |
@@ -79,7 +79,8 @@ Get them with `context.GetHostService<T>()`.
 
 | Service | What it does |
 |---|---|
-| `IHostPlayerView` | Who's online on osu!stable, with what they're doing, their map and mods. |
+| `IHostPlayerView` | Who's online on osu!stable, with what they're doing, their map and mods, and their client: `ClientVersion` (the version it logged in with) and `ClientKind` (`legacy` for builds from before 2016, `stable` for later ones). |
+| `IHostPlayerControl` | `EndSessionAsync(userId, reason, refuseSameBuild)` ends an osu!stable player's session. With `refuseSameBuild` (the default), that account's logins on the same client version are refused for an hour with `reason` as the login error, while another build gets in at once. Use it only for clients whose version changes with every release. `false` when the player isn't online. |
 | `IHostOnlineCounts` | Players online by client (osu!stable, IRC, osu!lazer) and open multiplayer rooms. |
 | `IHostMessenger` | Sends a BanchoBot message, or a notification, to an online osu!stable player. |
 | `IHostSpectating` | Has BanchoBot spectate an osu!stable player, so their game streams frames (`SpectateFrameEvent`) without anyone watching. `BotName` is the bot's name. |

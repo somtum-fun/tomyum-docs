@@ -1,6 +1,6 @@
 # Roadmap
 
-TomYum is at **1.1.0** (1 December 2026) and follows [Semantic Versioning](https://semver.org): a minor version adds
+TomYum is at **1.2.0** (1 December 2026) and follows [Semantic Versioning](https://semver.org): a minor version adds
 things without breaking your settings; a major version may change them, and the changelog says how.
 
 What changed in each version is in the [changelog](https://github.com/somtum-fun/TomYum-OSS/blob/main/CHANGELOG.md).
@@ -22,6 +22,7 @@ The detailed checklist lives next to the code: [docs/ROADMAP.md](https://github.
 
 | Version | Date | Highlights |
 |---|---|---|
+| `1.2.0` | 2026-12-01 | Plugins can end a player's session and see their client's version; plugin routes recognise osu!lazer players; every sign-up from the game goes to TomYum; clearer new-device messages. |
 | `1.1.0` | 2026-12-01 | [Custom medals](/features/custom-medals); [object storage](/operations/object-storage) (S3, R2, MinIO, B2, Wasabi, OVH, Azure Blob); an [update check](/guide/updating#hearing-about-new-versions) that tells you about new releases; the `plara` service in the production stack; mod filters for plugins; fixes. |
 | `1.0.0` | 2026-12-01 | Tournament referees (`!mp make` and osu!'s referee commands, in the game and over IRC); limits under load and abuse; score submission about 3x faster under load; background jobs that survive faults; impossible score values refused, pp never NaN; a size cap on the `.osu` cache. SemVer from here. |
 | `0.9.0` | 2026-11-23 | Pla-ra pp for custom rulesets; beatmaps stored whole, with a sync of newly ranked maps; beatmap mirrors in the admin panel, with failover; the rankings' inactivity rule in the admin panel; Redis and Elasticsearch passwords. |
