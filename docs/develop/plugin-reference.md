@@ -61,6 +61,12 @@ Subscribe with `context.Events.Subscribe<TEvent>((e, ct) => ...)`. The main fiel
 | `ReportFiledEvent` | A player was reported | `ReporterId`, `TargetUserId`, `Reason`, `Comments` |
 | `StaffLogEvent` | An entry in the staff log | `Action`, `ActorId`, `TargetId`, `Summary`, `Result` |
 
+**From the server**
+
+| Event | When | Main fields |
+|---|---|---|
+| `UpdateAvailableEvent` | A newer TomYum release is out (the [update check](/guide/updating#hearing-about-new-versions)), once per release | `CurrentVersion`, `LatestVersion`, `Url`, `IsSecurity`, `PublishedAt` |
+
 **Between plugins**
 
 | Event | What it's for |

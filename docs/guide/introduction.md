@@ -73,7 +73,7 @@ profiles and rankings fill up as people play.
 
 ## Status
 
-TomYum is at **1.0.0**. From 1.0.0 on it follows [Semantic Versioning](https://semver.org): a minor update
+TomYum is at **1.1.0**. From 1.0.0 on it follows [Semantic Versioning](https://semver.org): a minor update
 (1.0 to 1.1) adds things without breaking your settings, and a major one (2.0) says in the
 [changelog](https://github.com/somtum-fun/TomYum-OSS/blob/main/CHANGELOG.md) what you need to change.
 

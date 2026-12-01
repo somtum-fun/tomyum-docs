@@ -8,6 +8,30 @@ One command updates a running server:
 
 It's safe to run any time. Players on the server see a short disconnect while TomYum restarts.
 
+## Hearing about new versions
+
+Once a day, TomYum asks GitHub for the latest TomYum-OSS release. When a newer one is out:
+
+- the log gets one warning: `TomYum 1.1.0 is out (this server runs 1.0.2): <link>`;
+- administrators see a banner on the website's staff panels, with a link to what's new;
+- plugins get an `UpdateAvailableEvent`, so a Discord bot can tell you ([plugin reference](/develop/plugin-reference)).
+
+Each release is announced once. A **security release** (`[security]` in its title, or a Security section in its notes)
+says so more loudly: update soon. The banner goes away once the server runs the new version.
+
+Only GitHub's API is contacted. Nothing about your server is sent: the request only names TomYum and its version, as
+GitHub requires. If GitHub can't be reached, nothing happens (it's logged at debug level), and the first check waits
+a minute after startup, so it never slows anything down.
+
+To turn it off, in `tomyum.env`:
+
+```ini
+TOMYUM_UPDATES__CHECK=false
+```
+
+`TOMYUM_UPDATES__INTERVALHOURS` (24) changes how often it asks, and `TOMYUM_UPDATES__REPOSITORY`
+(`somtum-fun/TomYum-OSS`) which repository's releases it follows, for a fork of your own.
+
 ## What deploy.sh does
 
 1. Pulls TomYum (`git pull`), then runs the new copy of itself, so new update steps always run.
@@ -73,7 +97,7 @@ curl https://c.example.com/health
 ```
 
 ```json
-{"status":"ok","service":"TomYum.Server","version":"1.0.0"}
+{"status":"ok","service":"TomYum.Server","version":"1.1.0"}
 ```
 
 ## Before a big update

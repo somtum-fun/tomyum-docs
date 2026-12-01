@@ -56,7 +56,7 @@ curl http://127.0.0.1:5000/health
 ```
 
 ```json
-{"status":"ok","service":"TomYum.Server","version":"1.0.0"}
+{"status":"ok","service":"TomYum.Server","version":"1.1.0"}
 ```
 
 TomYum picks what to answer by hostname, like osu!'s servers do. Ask for the bancho host and you get its

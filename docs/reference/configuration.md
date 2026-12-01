@@ -240,6 +240,16 @@ Scrobbling players' plays ([osu!lazer](/clients/lazer#last-fm)).
 | `LastFm:ApiKey` | `TOMYUM_LASTFM__APIKEY` | none |  |
 | `LastFm:ApiSecret` | `TOMYUM_LASTFM__APISECRET` | none |  |
 
+## Update check (Updates)
+
+Whether TomYum looks for newer releases on GitHub ([Updating](/guide/updating#hearing-about-new-versions)). Only GitHub is contacted, and nothing about your server is sent.
+
+| Setting | Environment variable | Default | What it does |
+|---|---|---|---|
+| `Updates:Check` | `TOMYUM_UPDATES__CHECK` | `true` | Whether to look for new releases (default yes). False: GitHub is never contacted. |
+| `Updates:IntervalHours` | `TOMYUM_UPDATES__INTERVALHOURS` | `24` | Hours between checks (default 24; at least 1). |
+| `Updates:Repository` | `TOMYUM_UPDATES__REPOSITORY` | `somtum-fun/TomYum-OSS` | The GitHub repository releases come from (`owner/name`). |
+
 ## Plugins
 
 The plugin host. Each plugin's own settings live under `Plugins:<plugin id>` ([Installing plugins](/operations/plugins)).
