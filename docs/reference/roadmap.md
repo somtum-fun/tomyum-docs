@@ -1,6 +1,6 @@
 # Roadmap
 
-TomYum is at **1.3.0** (1 December 2026) and follows [Semantic Versioning](https://semver.org): a minor version adds
+TomYum is at **1.4.0** (1 December 2026) and follows [Semantic Versioning](https://semver.org): a minor version adds
 things without breaking your settings; a major version may change them, and the changelog says how.
 
 What changed in each version is in the [changelog](https://github.com/somtum-fun/TomYum-OSS/blob/main/CHANGELOG.md).
@@ -8,8 +8,9 @@ The detailed checklist lives next to the code: [docs/ROADMAP.md](https://github.
 
 ## Next
 
-- [x] **Several TomYum nodes behind one address** (1.3.0, [cluster mode](/operations/scaling#cluster-mode)), with
-      `tomyum-cluster` for plain machines and a Kubernetes manifest for TomYum.
+- [x] **Several TomYum nodes behind one address** ([cluster mode](/operations/scaling#cluster-mode): 1.3.0, working
+      across nodes in the game from 1.4.0), with `tomyum-cluster` and [one-script joins](/operations/scaling#join) for
+      plain machines and a Kubernetes manifest for TomYum.
 - [ ] Kubernetes manifests for the rest of the stack (the website, ppy's services), tried on a real cluster.
 - [ ] Less of somtum.fun's own choices in the core: welcome texts, store, maintenance texts and ticket categories as
       settings or plugins.
@@ -18,7 +19,8 @@ The detailed checklist lives next to the code: [docs/ROADMAP.md](https://github.
 
 | Version | Date | Highlights |
 |---|---|---|
-| `1.3.0` | 2026-12-01 | [Cluster mode](/operations/scaling#cluster-mode): several TomYum nodes behind one address, sharing who's online, chat, spectating and multiplayer through Redis; `tomyum-cluster` to set up the machines; TomYum on Kubernetes as a set of nodes. |
+| `1.4.0` | 2026-12-01 | Cluster mode works across nodes in the game: channels, spectating, multiplayer, presence (1.3.0 clusters should update); [a new node joins with one script](/operations/scaling#join); the Kubernetes manifest starts as shipped (tried on k3s, three nodes); a `PlayerLogoutEvent` for plugins; an idle-session fix. |
+| `1.3.0` | 2026-12-01 | [Cluster mode](/operations/scaling#cluster-mode): several TomYum nodes behind one address, sharing who's online and private messages through Redis; `tomyum-cluster` to set up the machines; TomYum on Kubernetes as a set of nodes. |
 | `1.2.0` | 2026-12-01 | Plugins can end a player's session and see their client's version; plugin routes recognise osu!lazer players; every sign-up from the game goes to TomYum; clearer new-device messages. |
 | `1.1.0` | 2026-12-01 | [Custom medals](/features/custom-medals); [object storage](/operations/object-storage) (S3, R2, MinIO, B2, Wasabi, OVH, Azure Blob); an [update check](/guide/updating#hearing-about-new-versions) that tells you about new releases; the `plara` service in the production stack; mod filters for plugins; fixes. |
 | `1.0.0` | 2026-12-01 | Tournament referees (`!mp make` and osu!'s referee commands, in the game and over IRC); limits under load and abuse; score submission about 3x faster under load; background jobs that survive faults; impossible score values refused, pp never NaN; a size cap on the `.osu` cache. SemVer from here. |

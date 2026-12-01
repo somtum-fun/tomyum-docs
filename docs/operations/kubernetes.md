@@ -29,14 +29,19 @@ best kept on a plain machine either way (see the note on
   a cluster of nodes. A StatefulSet (two pods to start with) gives every pod a stable name, which is its
   `Cluster:NodeId`; a headless Service (`tomyum-nodes`) gives it the address the others reach it on
   (`Cluster:InternalUrl`); the `tomyum-server` Service is for your load balancer. It has settings, secrets and
-  resource requests.
+  resource requests, and from 1.4.0 it starts as shipped once MySQL and Redis are filled in:
+  - the first start may take up to 5 minutes (it sets up the database) before Kubernetes counts it as stuck;
+  - nodes go on different machines where they can, so a dead machine takes one node's players, not several;
+  - shared files ([object storage](/operations/object-storage)), the website's accounts, and a LoadBalancer for IRC
+    are there as commented lines to fill in.
 - [`deploy/k3s/README.md`](https://github.com/somtum-fun/TomYum-OSS/blob/main/deploy/k3s/README.md): what's
   different on k3s (its built-in Traefik, storage and load balancer).
 
 It's **TomYum only**: MySQL and Redis are yours to provide (keep them in the same region as the pods), and the
 website, ppy's services and the rest of the stack have no manifests yet, so Docker Compose is the supported way to
-run them. The manifest is a starting point: it hasn't been run on a real Kubernetes cluster yet (cluster mode itself
-was tested on plain machines).
+run them. The manifest is a starting point. It was tested on k3s with three nodes: when a node crashed, another
+became the leader in about 25 seconds (2 when it was stopped normally), and when a machine was switched off its players
+were told to reconnect while the others weren't affected.
 
 TomYum's settings work the same as anywhere: environment variables (`TOMYUM_<Section>__<Key>`) from a ConfigMap and
 a Secret. Production loads no development settings, so set `TOMYUM_DATABASE__ENABLED=true` and the database
@@ -53,7 +58,7 @@ docker build -f deploy/docker/Dockerfile --build-arg PROJECT=src/TomYum.Server/T
 # Give it to k3s (no registry needed on one machine)
 docker save tomyum/server:dev | sudo k3s ctr images import -
 
-# Edit the settings and secrets in the file first (MySQL, Redis, storage), then:
+# Fill in MySQL and Redis (and, if you want them, the commented storage lines) first, then:
 kubectl apply -f deploy/k8s/tomyum.yaml
 
 # More nodes later:

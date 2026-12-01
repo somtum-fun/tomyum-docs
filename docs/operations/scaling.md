@@ -2,7 +2,7 @@
 
 How many players one TomYum server takes, what runs out first, and what to add next: a bigger machine, a machine for
 the background work, more TomYum nodes, copies of the website, MySQL on its own. The numbers come from load tests
-with simulated players on Azure (TomYum 1.0 to 1.3). Bots chat and poll more than people, but people also browse the
+with simulated players on Azure (TomYum 1.0 to 1.4). Bots chat and poll more than people, but people also browse the
 website, so read the numbers as "about" and watch the signs below.
 
 ## The steps
@@ -48,10 +48,16 @@ About half of what the machine can spare is a good buffer pool. (The `command` r
 
 ## Cluster mode {id=cluster-mode}
 
-From TomYum 1.3.0, several TomYum nodes can run behind one address. Each player's session lives on one node, the one
-they logged in on; what the other nodes need to know (who's online where, chat, spectating, multiplayer rooms) goes
-through Redis, and jobs that write shared tables run on one node at a time, the leader. If the leader stops, another
-takes over within 30 seconds. With cluster mode off, nothing changes for a single server.
+Several TomYum nodes can run behind one address. Each player's session lives on one node, the one they logged in
+on; what the other nodes need to know (who's online where, chat, spectating, multiplayer rooms) goes through Redis,
+and jobs that write shared tables run on one node at a time, the leader. If the leader crashes, another takes over in
+about 25 seconds; when it's stopped normally, in about 2. With cluster mode off, nothing changes for a single server.
+
+::: warning Use 1.4.0 or newer for a cluster
+Cluster mode came in 1.3.0, but there only private messages crossed nodes: players on different nodes didn't see each
+other's channel messages and couldn't spectate each other or share a multiplayer room. 1.4.0 makes all of it work
+across nodes (channels, spectating, multiplayer, presence and stats). If you run a 1.3.0 cluster, update it.
+:::
 
 | Setting | Variable | Default | What |
 |---|---|---|---|
@@ -81,7 +87,42 @@ cd deploy/cluster && cp cluster.example.ini cluster.ini   # list your machines; 
 ```
 
 What players notice: an update or a removed node costs that node's players one new login (10 to 15 seconds). A node
-that dies costs its players up to about 14 seconds; everyone else doesn't notice.
+that dies costs its players up to about 14 seconds: they're told to reconnect, and everyone else doesn't notice.
+
+### A new node with one script {id=join}
+
+From 1.4.0 a new machine can ask to join, instead of you listing it in `cluster.ini` and running `add`. On the main
+machine (where `cluster.ini` and the tool are), once:
+
+```sh
+./tomyum-join setup --cluster cluster.ini   # a key that may only run tomyum-join
+./tomyum-join token                         # one use, valid 2 hours (--uses, --ttl)
+```
+
+On the new machine (Debian 12/13 or Ubuntu 22.04/24.04, as root), with
+[`join.sh`](https://github.com/somtum-fun/TomYum-OSS/blob/main/deploy/cluster/join.sh) copied over:
+
+```sh
+sh join.sh join tyj1.eyJ2...                # optional --name, --public-ip, --private-ip
+```
+
+`join.sh` installs Docker, WireGuard and SSH and connects back to the main machine with the token. The main machine
+adds it to `cluster.ini` and runs `tomyum-cluster add` for it: WireGuard, settings, plugins, image, a health check,
+and only then the routing. In our tests a 2 vCPU machine was serving players in under two minutes.
+
+| | On the node | On the main machine |
+|---|---|---|
+| Out of the routing (its players move to the other nodes), TomYum stops | `sh join.sh drain` | `./tomyum-join drain NAME` |
+| Back in, with the newest image and settings | `sh join.sh rejoin` | `./tomyum-join rejoin NAME` |
+| Drain, then leave the cluster for good | `sh join.sh leave` | `./tomyum-join leave NAME` |
+| What's in the cluster | `sh join.sh status` | `./tomyum-join nodes` |
+
+- **A token is as good as a root password:** a joined node gets the cluster's settings, secrets included. Tokens work
+  once and briefly by default; `./tomyum-join tokens` lists them and `./tomyum-join revoke ID` cancels one.
+- The join key can only run `tomyum-join`, there's no new web endpoint, and a joined node can only drain, rejoin or
+  remove itself.
+- Open 22/tcp and 51820/udp between the main machine and the new ones.
+- A node drained while it was switched off stays out when it starts again.
 
 Keep every machine in one region: every request reaches the one MySQL and Redis.
 

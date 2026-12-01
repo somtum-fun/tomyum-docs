@@ -41,6 +41,7 @@ Subscribe with `context.Events.Subscribe<TEvent>((e, ct) => ...)`. The main fiel
 | Event | When | Main fields |
 |---|---|---|
 | `PlayerLoginEvent` | A player logged in to osu!stable | `UserId`, `Username`, `CountryIso` |
+| `PlayerLogoutEvent` | An osu!stable or IRC session ended (once, after it left the online list; from 1.4.0) | `UserId`, `Username`, `Reason`: `logout` (the client logged out), `timeout` (it stopped polling or its connection dropped), `kicked` (ended by the server: a plugin, staff) or `relog` (the same account logged in again) |
 | `PlayerLoginRefusedEvent` | An osu!stable login was refused | `Username`, `Held` (true when only for now: maintenance, a device to verify) |
 | `ChatMessageEvent` | A player sent a message in the game | `SenderUserId`, `SenderUsername`, `Channel` (null for a private message), `Text` |
 | `ActionChangedEvent` | A player's status changed (idle, playing...) | `UserId`, `Action`, `BeatmapMd5`, `BeatmapId`, `Mods`, `GameMode` |

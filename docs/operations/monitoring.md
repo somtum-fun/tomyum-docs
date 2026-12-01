@@ -82,7 +82,7 @@ docker compose logs --tail 200 osu-web php    # the website
 docker compose logs -f spectator              # osu!lazer's multiplayer and spectating
 ```
 
-TomYum logs errors and warnings, and a line for each start (`TomYum 1.3.0 starting`). Every SQL statement is only
+TomYum logs errors and warnings, and a line for each start (`TomYum 1.4.0 starting`). Every SQL statement is only
 logged in `Development`.
 
 ## Metrics (Prometheus)
