@@ -76,6 +76,8 @@ export default defineConfig({
           { text: 'Monitoring and alerts', link: '/operations/monitoring' },
           { text: 'Installing plugins', link: '/operations/plugins' },
           { text: 'Object storage', link: '/operations/object-storage' },
+          { text: 'Growing your server', link: '/operations/scaling' },
+          { text: 'Kubernetes and k3s', link: '/operations/kubernetes' },
           { text: 'Gateway (raw TCP)', link: '/operations/gateway' },
           { text: 'Troubleshooting', link: '/operations/troubleshooting' },
         ],
