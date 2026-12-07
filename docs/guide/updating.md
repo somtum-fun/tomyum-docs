@@ -97,7 +97,7 @@ curl https://c.example.com/health
 ```
 
 ```json
-{"status":"ok","service":"TomYum.Server","version":"1.4.0"}
+{"status":"ok","service":"TomYum.Server","version":"1.5.0"}
 ```
 
 ## Before a big update

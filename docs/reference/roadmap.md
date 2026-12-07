@@ -1,6 +1,6 @@
 # Roadmap
 
-TomYum is at **1.4.0** (1 December 2026) and follows [Semantic Versioning](https://semver.org): a minor version adds
+TomYum is at **1.5.0** (7 December 2026) and follows [Semantic Versioning](https://semver.org): a minor version adds
 things without breaking your settings; a major version may change them, and the changelog says how.
 
 What changed in each version is in the [changelog](https://github.com/somtum-fun/TomYum-OSS/blob/main/CHANGELOG.md).
@@ -19,6 +19,7 @@ The detailed checklist lives next to the code: [docs/ROADMAP.md](https://github.
 
 | Version | Date | Highlights |
 |---|---|---|
+| `1.5.0` | 2026-12-07 | `ppy.osu.Game` `2026.1204.0` pp update; AI-generated beatmap detection and BN/NAT handling; Relax/Autopilot `BoardPp` and `rankChange`; `tomyum.stable-spectate` 0.2.1 cluster/live-frame fixes; `PerformanceIndexes` and security/proxy/IRC/Pla-ra hardening; `deploy/cluster` `images`/`rework` commands; Redis DB 1 cache isolation. |
 | `1.4.0` | 2026-12-01 | Cluster mode works across nodes in the game: channels, spectating, multiplayer, presence (1.3.0 clusters should update); [a new node joins with one script](/operations/scaling#join); the Kubernetes manifest starts as shipped (tried on k3s, three nodes); a `PlayerLogoutEvent` for plugins; an idle-session fix. |
 | `1.3.0` | 2026-12-01 | [Cluster mode](/operations/scaling#cluster-mode): several TomYum nodes behind one address, sharing who's online and private messages through Redis; `tomyum-cluster` to set up the machines; TomYum on Kubernetes as a set of nodes. |
 | `1.2.0` | 2026-12-01 | Plugins can end a player's session and see their client's version; plugin routes recognise osu!lazer players; every sign-up from the game goes to TomYum; clearer new-device messages. |
