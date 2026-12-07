@@ -134,5 +134,8 @@ docker compose -f deploy/docker/docker-compose.yml down -v    # deletes it too
 | `It was not possible to connect to the redis server` | Redis isn't on `localhost:6379`. Start it, or set `TOMYUM_REDIS__CONFIGURATION`. |
 | `Address already in use` | Another program has port 5000 (or 6667, the IRC port). Use `PORT=5100`, or `TOMYUM_IRC__PORT=16667`. |
 | `The current .NET SDK does not support targeting .NET 10.0` | Install the .NET 10 SDK. `dotnet --list-sdks` shows what you have. |
+| `"An unknown error occurred"` creating an account in osu! | Open `https://osu.localtest.me/web/osu-getseasonal.php`: it should return `[]`. A `404` means `TOMYUM_SERVER__DOMAIN=localtest.me` isn't set (recreate `server` with `up -d --force-recreate server`), or `Caddyfile.local` isn't routing `c.`/`@stable_register` to `localhost:8080`. On Windows, run `caddy.exe trust` in an Admin PowerShell. |
+| `"Registration is unavailable right now"` in osu! | `TOMYUM_OSUWEB__INTEROPSECRET` in TomYum's `config/.env` doesn't match `SHARED_INTEROP_SECRET` in `osu-web/.env` (`403` on `/_lio/tomyum/*`). Set both to the same string and recreate `php` and `server`. |
+| Caddy fails to bind port 80 on Windows | If you only need HTTPS (modern osu!stable/lazer, not pre-2015 builds), remove the `http://` entries and `http://osu.localtest.me` block from `Caddyfile.local`, keeping `c.`/`ce.`/`b.`/`assets.`/`s.` on `localhost:8080`. |
 
 More in [Troubleshooting](/operations/troubleshooting).
