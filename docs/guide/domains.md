@@ -21,7 +21,7 @@ Each of these needs a DNS record and, with the Cloudflare Tunnel, a public hostn
 | `assets.` | TomYum | Medal icons, profile badges, menu banners |
 | `s.` | TomYum | Old builds' static files (medal images, thumbnails, avatars) |
 | `spectator.` | the spectator server | osu!lazer's multiplayer, spectating and online list |
-| `api.` | TomYum | bancho.py's v1 API, when a plugin serves it |
+| `api.` | TomYum | [bancho.py's v1 & read-only v2 API](/reference/bpy-api), when `tomyum-bpy-api` serves it |
 
 These two are optional and can't go through the tunnel, because they're raw TCP. Give them a **DNS only** record
 (grey cloud) pointing at a machine with the port open:
@@ -42,6 +42,7 @@ website:
 | `POST /users` from the game | TomYum (in-game sign-up, any client). TomYum handles osu!stable's itself and passes osu!lazer's on to the website. |
 | `/signalr/*` | the spectator server |
 | `/uploads/default/beatmaps/<id>/...` for [custom sets](/features/custom-beatmaps) (ids from 10,000,000) | TomYum |
+| `/bpy-api/*` | TomYum ([bancho.py v1 & v2 API](/reference/bpy-api), when installed) |
 | `/_lio/*` | refused. That's the website's internal API, for the services inside Docker only. |
 | everything else | the website |
 

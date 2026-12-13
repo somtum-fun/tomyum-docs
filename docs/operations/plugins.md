@@ -79,6 +79,6 @@ TOMYUM_PLUGINS__TRUSTED__1=tomyum.stable-spectate
 |---|---|
 | `tomyum-metrics` (in TomYum-OSS's `plugins/`) | Prometheus metrics ([monitoring](/operations/monitoring#metrics-prometheus)) |
 | `tomyum-stable-spectate` (in TomYum-OSS's `plugins/`) | osu!lazer players watching osu!stable players ([spectating](/features/spectating)) |
-| [tomyum-bpy-api](https://github.com/somtum-fun/tomyum-bpy-api) | bancho.py's v1 API on TomYum's data, so tools made for bancho.py keep working (on `api.example.com`) |
+| [tomyum-bpy-api](https://github.com/somtum-fun/tomyum-bpy-api) | [bancho.py's public v1 and read-only v2 APIs](/reference/bpy-api) on TomYum's data, so tools, bots and server lists made for bancho.py keep working (on `api.example.com/{v1,v2}` and `osu.example.com/bpy-api/{v1,v2}`) |
 | [tomyum-votes-plugins](https://github.com/somtum-fun/tomyum-votes-plugins) | Votes from osu-server-list.com, with a reward |
 | [tomyum-example-plugins](https://github.com/somtum-fun/tomyum-example-plugins) | Three to learn from, with tests: `score-inspector` (staff look at a player's plays), `pp-cap` (alerts staff about plays over a pp line) and `replay-check` (checks new plays' replays) |

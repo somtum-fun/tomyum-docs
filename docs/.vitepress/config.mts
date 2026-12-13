@@ -96,6 +96,7 @@ export default defineConfig({
         items: [
           { text: 'Configuration', link: '/reference/configuration' },
           { text: 'Score ids', link: '/reference/score-ids' },
+          { text: 'bancho.py API (v1 & v2)', link: '/reference/bpy-api' },
           { text: 'Roadmap', link: '/reference/roadmap' },
           { text: 'Licences and credits', link: '/reference/licences' },
         ],

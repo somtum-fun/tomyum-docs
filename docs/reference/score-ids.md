@@ -28,15 +28,16 @@ sends), or with the ruleset as `mode` and the same name as `variant`. A beatmap'
 leaderboard is `/api/v2/beatmaps/{id}/scores` with `mode=osurx` (and so on), or with `variant=rx` or
 `variant=ap` next to the ruleset.
 
-## In bancho.py's v1 API
+## In bancho.py's v1 & v2 APIs
 
-With the [tomyum-bpy-api](https://github.com/somtum-fun/tomyum-bpy-api) plugin, scores look like
+With the [tomyum-bpy-api](/reference/bpy-api) plugin, scores look like
 bancho.py's: vanilla scores keep the website's id, and Relax/Autopilot scores get TomYum's id plus
-**10000000000** (its `modeScoreIdOffset` setting; mode 4-8 in the score). `/get_score_info` and
-`/get_replay` also take the website's form (`id + 1000000000000`), so an id copied from API v2 works
-there too. API v2 doesn't take the bancho.py form.
+**10000000000** (its `modeScoreIdOffset` setting; mode 4-8 in the score). `/v1/get_score_info`,
+`/v1/get_replay`, `/v2/scores/{id}` and `/v2/scores/{id}/replay` also take the website's form
+(`id + 1000000000000`), so an id copied from osu!'s API v2 works there too. osu!'s API v2 doesn't take
+the bancho.py form.
 
-| Relax play with TomYum id `62184` | Website / API v2 | bancho.py v1 API |
+| Relax play with TomYum id `62184` | Website / osu! API v2 | bancho.py v1 & v2 API |
 |---|---|---|
 | `62184` | vanilla score 62184 | vanilla score 62184 |
 | `rx/62184` | the Relax play | not accepted |
