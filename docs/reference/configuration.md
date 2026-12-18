@@ -220,7 +220,9 @@ Confirming new devices on the website, as osu! does ([osu!stable](/clients/stabl
 |---|---|---|---|
 | `ClientVerification:Enabled` | `TOMYUM_CLIENTVERIFICATION__ENABLED` | `false` | Whether new devices must be confirmed on the website. Default: off. |
 | `ClientVerification:OldClients` | `TOMYUM_CLIENTVERIFICATION__OLDCLIENTS` | `Unverified` | What happens to a build that can't be asked to verify a device (before b20151228 and not patched for it, see docs/old-clients.md) when its device would need verifying (`TOMYUM_CLIENTVERIFICATION__OLDCLIENTS`). Default: Unverified. |
-| `ClientVerification:DownloadsUrl` | `TOMYUM_CLIENTVERIFICATION__DOWNLOADSURL` | none | Where a refused old client is sent for a client that can verify (`TOMYUM_CLIENTVERIFICATION__DOWNLOADSURL`). Default: the website's download page, `https://osu.<domain>/home/download`. |
+| `ClientVerification:DownloadsUrl` | `TOMYUM_CLIENTVERIFICATION__DOWNLOADSURL` | none | Where a refused client is sent for a client that can verify (`TOMYUM_CLIENTVERIFICATION__DOWNLOADSURL`). Default: the website's download page, `https://osu.<domain>/home/download`. |
+| `ClientVerification:LegacyDownloadsUrl` | `TOMYUM_CLIENTVERIFICATION__LEGACYDOWNLOADSURL` | none | Where a legacy build is sent for client downloads. Default: `http://old.<domain>/download`. |
+| `ClientVerification:LegacyVerifyUrl` | `TOMYUM_CLIENTVERIFICATION__LEGACYVERIFYURL` | none | Plain-HTTP verify page legacy builds are directed to (e.g. `http://old.<domain>/p/verify`). Default: `https://osu.<domain>/p/verify`. |
 
 ## Patched old builds (Anticheat:OldClients)
 
@@ -268,7 +270,7 @@ The plugin host. Each plugin's own settings live under `Plugins:<plugin id>` ([I
 |---|---|---|---|
 | `Plugins:Directory` | `TOMYUM_PLUGINS__DIRECTORY` | `plugins` | Directory scanned for plugins, relative to the repo root (or absolute). |
 | `Plugins:AllowLooseSource` | `TOMYUM_PLUGINS__ALLOWLOOSESOURCE` | `true` | When false, loose `.cs` plugin folders are ignored (only compiled `.dll` load). |
-| `Plugins:Trusted` | `TOMYUM_PLUGINS__TRUSTED` | none | Plugin ids granted trusted raw DB access (Data). Anything not listed gets `Data == null` and must stay within events/commands/HTTP (ADR-0007). |
+| `Plugins:Trusted` | `TOMYUM_PLUGINS__TRUSTED` | none | Plugin ids granted trusted raw DB access (`Data`) and privileged host services (account/session/chat/replay controls). Untrusted plugins get `Data == null` and cannot register core protocol HTTP paths or replace host services. |
 
 ## Object storage (storage)
 

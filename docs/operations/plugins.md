@@ -29,7 +29,7 @@ plugin loaded: tomyum.metrics v1.0.0 by ...
 plugin host: 1 plugin(s) active from /app/plugins
 ```
 
-`!plugins` to BanchoBot lists what's loaded. After changing a plugin, restart TomYum: `docker compose restart server`.
+`!plugins` to BanchoBot lists what's loaded. You can either restart TomYum (`docker compose restart server`) or hot-reload individual plugins without restarting the server (below).
 
 A plugin comes in one of two shapes:
 
@@ -60,11 +60,30 @@ variable name.
 | `TOMYUM_PLUGINS__ALLOWLOOSESOURCE` | `true` | `false`: only compiled plugins load |
 | `TOMYUM_PLUGINS__TRUSTED__0`, `__1`, ... | none | Plugin ids allowed into the database (below) |
 
+## Hot-reloading plugins (without restarting)
+
+TomYum loads each plugin in its own collectible `AssemblyLoadContext` (loading DLLs and dependencies from memory streams so files on disk are not locked) and tracks every event subscription, chat command, and HTTP route registered by that plugin. This allows reloading, unloading, or loading individual plugins at runtime over the signed Admin API without dropping connected players:
+
+| Endpoint | Effect |
+|---|---|
+| `GET /_admin/plugins` | Lists loaded plugins (`id`, `name`, `version`, `authors`, `description`, `trusted`, `source`, `loadedAt`) |
+| `POST /_admin/plugins/{id}/reload` | Shuts down the plugin, tears down all tracked event/command/HTTP registrations, unloads its `AssemblyLoadContext`, and recompiles/reloads from its source path |
+| `POST /_admin/plugins/{id}/unload` | Shuts down and unloads a plugin cleanly |
+| `POST /_admin/plugins/load` | Body `{"source": "<name-in-plugins-dir>"}` — loads a new plugin from inside `Plugins:Directory` |
+| `POST /_admin/plugins/reload-all` | Reloads all currently loaded plugins sequentially |
+
+::: warning Caveats for hot-reload
+- Always stop background loops, timers, and external sockets inside `ShutdownAsync` (or `Dispose`) so the old `AssemblyLoadContext` can be collected.
+- Avoid holding cross-plugin object references across hot-reloads; if two plugins share a custom published service, reload the consumer after the provider (or use `reload-all`).
+- For major server updates or shared dependency upgrades, a normal container restart is still recommended.
+:::
+
 ## Trusted plugins
 
-By default a plugin can only use what the plugin API offers: events, commands, HTTP routes and the read-only views of
-the server. A **trusted** plugin also gets a direct database connection, and the services that read accounts, chat and
-replays, or run commands as a player.
+By default a plugin can only use what the plugin API offers: events, commands, non-core HTTP routes, and read-only views of
+the server. Untrusted plugins cannot shadow core game/auth HTTP routes or overwrite host-owned services. A **trusted**
+plugin also gets a direct database connection, and the services that act on accounts, chat, replays, sessions, or run
+commands as a player.
 
 Only trust plugins whose code you've read. List them by id:
 

@@ -41,11 +41,17 @@ Original old builds can't confirm a new device. If you turn on [device verificat
 they either skip it or get refused, depending on `TOMYUM_CLIENTVERIFICATION__OLDCLIENTS`. For a server that wants
 old clients, leave `TOMYUM_CLIENTVERIFICATION__ENABLED` unset (it's off by default).
 
-### Plain HTTP
+### Plain HTTP and classic website links
 
 Builds from before late 2015 talk plain HTTP and don't follow redirects. The stack's Caddy already answers the
 game's hostnames on `http://`. Cloudflare must not redirect them either: leave **SSL/TLS → Edge Certificates →
-Always Use HTTPS** off, or add a rule that exempts the game's hosts.
+Always Use HTTPS** off, or add a rule that exempts the game's hosts (and `old.`, `dl.`, and `assets.` if serving a
+classic site to Windows XP browsers).
+
+For legacy builds, TomYum automatically points score chart URLs, `/np` map links, and client download notices at the
+plain-HTTP classic site (`http://old.<domain>/...`), and answers legacy updater/help probes (`/p/changelog?updater=...`,
+`/web/osu-gethelp.php`). You can customize the verify and download URLs with `TOMYUM_CLIENTVERIFICATION__LEGACYVERIFYURL`
+and `TOMYUM_CLIENTVERIFICATION__LEGACYDOWNLOADSURL`.
 
 ### The oldest builds: bancho over TCP
 
