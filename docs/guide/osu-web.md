@@ -60,6 +60,7 @@ The website reads `osu-web.env` in `deploy/production/`. The ones you'll most li
 | `TOMYUM_RANKING_INACTIVE_DAYS` | Players without a score for this many days leave the rankings until their next one. Use the same number as `TOMYUM_RANKING__INACTIVEDAYS` in `tomyum.env`. `0` turns it off. |
 | `BEATMAPSET_REQUIRED_HYPE`, `BEATMAPSET_REQUIRED_NOMINATIONS`, `BEATMAPSET_MINIMUM_DAYS_FOR_RANK` | How beatmap nominations work. See [Nominators](/features/bn). |
 | `TICKETS_IMAP_HOST` | A mailbox to read support mail from. See [Support tickets](/features/tickets). |
+| `TOMYUM_STORE_ENABLED`, `TOMYUM_PAYMENTS_URL`, `TOMYUM_STORE_PROVIDERS` | Selling `osu!supporter` in the store through `payments-service-tomyum`. See [Store and payments](/features/payments). |
 
 After changing `osu-web.env`, run `docker compose up -d`.
 

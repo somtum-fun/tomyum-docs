@@ -67,6 +67,7 @@ export default defineConfig({
           { text: 'Loved', link: '/features/loved' },
           { text: 'Nominators (BNs)', link: '/features/bn' },
           { text: 'Support tickets', link: '/features/tickets' },
+          { text: 'Store and payments', link: '/features/payments' },
         ],
       },
       {
